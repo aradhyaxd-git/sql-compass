@@ -611,7 +611,7 @@ export function QueryXRay() {
                     </th>
                   ))}
                   {activeStage.rows.some((r) => r.dropped) && (
-                    <th className="px-5 py-3 text-right font-medium">status</th>
+                    <th className="px-5 py-3 text-right font-medium">result</th>
                   )}
                 </tr>
               </thead>
