@@ -11,6 +11,7 @@ import {
 import { CheckCircle2, AlertCircle, Copy, Check, Terminal, ShieldCheck, ArrowRight } from 'lucide-react'
 import Needle from '@/components/mascot/Needle'
 import ThoughtLine from '@/components/ui/ThoughtLine'
+import AgentRelay from '@/components/ui/AgentRelay'
 import { cn } from '@/lib/cn'
 
 const SPRING = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 }
@@ -110,33 +111,11 @@ const PLAN_MODES = [
   },
 ]
 
-const MCP_TOOLS = [
-  {
-    name: 'list_challenges',
-    role: 'Filter 39 problems',
-    sample: '{ "difficulty": "medium", "topic": "JOIN" } → 12 challenges',
-  },
-  {
-    name: 'get_schema',
-    role: 'Tables & sample rows',
-    sample: '{ "table": "employees" } → id, name, department, salary',
-  },
-  {
-    name: 'run_sandbox_query',
-    role: 'Execute SQL safely',
-    sample: '{ "sql": "SELECT COUNT(*) FROM employees;" } → 3 rows (4 ms)',
-  },
-  {
-    name: 'evaluate_submission',
-    role: 'Check your answer',
-    sample: '{ "challengeId": 6 } → { "verdict": "match" }',
-  },
-  {
-    name: 'request_guidance',
-    role: 'Leak-free hints (1–3)',
-    sample: '{ "level": 1 } → "Filter groups with HAVING, not WHERE."',
-  },
-]
+const RELAY_SAMPLES: Record<string, string> = {
+  claude: '{ "tool": "request_guidance", "level": 1 } → "Filter groups with HAVING."',
+  cursor: '{ "tool": "get_schema", "table": "employees" } → id, name, department, salary',
+  postgres: '{ "tool": "run_sandbox_query" } → 3 rows intact (4 ms, read-only guard)',
+}
 
 const MCP_CONFIG = `{
   "mcpServers": {
@@ -251,7 +230,7 @@ export default function LandingBento() {
   const [pauseTrace, setPauseTrace] = useState(false)
   const [hintIdx, setHintIdx] = useState(0)
   const [planIdx, setPlanIdx] = useState(1)
-  const [mcpIdx, setMcpIdx] = useState(0)
+  const [relayId, setRelayId] = useState('claude')
   const [copiedMcp, setCopiedMcp] = useState(false)
 
   const sectionRef = useRef<HTMLElement>(null)
@@ -275,7 +254,6 @@ export default function LandingBento() {
 
   const currentJudge = JUDGE_STATES[judgeIdx]
   const currentPlan = PLAN_MODES[planIdx]
-  const currentMcp = MCP_TOOLS[mcpIdx]
 
   const handleCopyMcp = () => {
     navigator.clipboard?.writeText(MCP_CONFIG).catch(() => {})
@@ -764,42 +742,36 @@ export default function LandingBento() {
                   </button>
                 </div>
 
-                <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-input">
-                  {MCP_TOOLS.map((tool, i) => {
-                    const active = mcpIdx === i
-                    return (
-                      <button
-                        key={tool.name}
-                        type="button"
-                        onClick={() => setMcpIdx(i)}
-                        className={cn(
-                          'flex w-full cursor-pointer items-baseline justify-between gap-3 px-3.5 py-2.5 text-left font-mono text-[12px] transition-colors',
-                          active ? 'bg-brand-muted/70' : 'hover:bg-subtle/60'
-                        )}
-                      >
-                        <span className={cn('shrink-0 font-medium', active ? 'text-brand' : 'text-text-primary')}>
-                          {tool.name}
-                        </span>
-                        <span className="truncate text-right text-text-muted">{tool.role}</span>
-                      </button>
-                    )
-                  })}
+                <div className="rounded-xl border border-border bg-input/90 p-4">
+                  <AgentRelay
+                    value={relayId}
+                    onChange={setRelayId}
+                    label="MCP"
+                    spacing={8}
+                    duration={680}
+                    sourceIcon={<Needle state="correct" size={20} />}
+                    agents={[
+                      { id: 'claude', name: 'Claude Code', task: 'Hints & evaluation', color: '#E07A5F' },
+                      { id: 'cursor', name: 'Cursor', task: 'Schema inspection', color: '#3FB950' },
+                      { id: 'postgres', name: 'PostgreSQL 16', task: 'Isolated sandbox', color: '#E3B341' },
+                    ]}
+                  />
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-border bg-input">
                   <div className="border-b border-border bg-subtle/60 px-3.5 py-1.5 font-mono text-[11px] text-text-muted">
-                    sample call
+                    live mcp call · {relayId}
                   </div>
                   <AnimatePresence mode="wait">
                     <motion.div
-                      key={currentMcp.name}
+                      key={relayId}
                       initial={reduced ? false : { opacity: 0, y: 3 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={reduced ? undefined : { opacity: 0, y: -3 }}
-                      transition={{ duration: 0.14, ease: EASE_OUT }}
+                      transition={{ duration: 0.16, ease: EASE_OUT }}
                       className="px-3.5 py-2.5 font-mono text-[11.5px] leading-relaxed text-text-primary"
                     >
-                      {currentMcp.sample}
+                      {RELAY_SAMPLES[relayId]}
                     </motion.div>
                   </AnimatePresence>
                 </div>

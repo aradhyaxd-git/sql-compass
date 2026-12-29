@@ -62,24 +62,24 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
         }}
       />
 
-      {/* Signature LaserFlow WebGL2 beam landing on the QueryXRay surface */}
+      {/* Signature LaserFlow WebGL2 beam — restrained haze for sharp dark contrast */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <LaserFlow
           surfaceRef={xraySurfaceRef}
-          beamPosition={0.78}
+          beamPosition={0.82}
           color={isDark ? '#E07A5F' : '#C2613F'}
           theme={isDark ? 'dark' : 'light'}
-          intensity={isDark ? 1.45 : 0.92}
-          beamWidth={1.25}
-          flare={1.45}
-          spread={1.7}
-          spill={1.05}
-          fog={0.2}
-          dust={1.3}
-          streaks={1.35}
-          dots={0.8}
-          pulse={1.2}
-          speed={1.2}
+          intensity={isDark ? 0.92 : 0.7}
+          beamWidth={1.1}
+          flare={1.25}
+          spread={1.55}
+          spill={0.75}
+          fog={0.07}
+          dust={0.55}
+          streaks={0.95}
+          dots={0.35}
+          pulse={0.85}
+          speed={0.95}
           mouseInteraction={true}
           intro={true}
         />

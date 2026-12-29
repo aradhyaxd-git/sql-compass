@@ -271,18 +271,18 @@
 
 .hero-shine-text {
   background-image: linear-gradient(
-    112deg,
+    108deg,
     var(--text-primary) 0%,
-    var(--text-primary) 38%,
-    var(--brand-primary) 50%,
-    var(--text-primary) 62%,
+    var(--text-primary) 42%,
+    color-mix(in srgb, var(--text-primary) 65%, var(--brand-primary)) 50%,
+    var(--text-primary) 58%,
     var(--text-primary) 100%
   );
-  background-size: 260% 100%;
+  background-size: 280% 100%;
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
-  animation: textShine 7.5s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+  animation: textShine 9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 @keyframes textShine {
   0% { background-position: 120% 0; }
