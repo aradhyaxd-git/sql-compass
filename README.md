@@ -100,12 +100,10 @@ PORT=6000
 NODE_ENV=development
 CLIENT_ORIGIN=http://localhost:5173
 
-# Authentication & Admin
+# Authentication
 JWT_SECRET=your_32_plus_char_secret
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=...
 
 # Dual Databases
 MONGO_URI=mongodb://localhost:27017/sqlcompass
