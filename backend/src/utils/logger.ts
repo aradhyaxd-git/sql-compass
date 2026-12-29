@@ -77,6 +77,10 @@ export const updateTraceUser = (userId: string): void => {
   }
 }
 
+export const getCurrentRequestId = (): string | undefined => {
+  return traceStorage.getStore()?.requestId
+}
+
 // Distributed tracing middleware: assigns or extracts Request IDs and populates AsyncLocalStorage
 export const distributedTracingMiddleware = (req: Request, res: Response, next: NextFunction): void => {
   const incomingRequestId = (req.headers['x-request-id'] as string) || (req.headers['x-correlation-id'] as string)

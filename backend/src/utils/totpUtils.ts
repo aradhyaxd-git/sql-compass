@@ -40,6 +40,8 @@ export function verifyTotpCode(
   const result = verifySync({
     token: normalizedCode,
     secret,
+    // Allow ±1 TOTP step (30s) so minor device clock drift doesn't lock out new accounts
+    epochTolerance: 30,
   })
 
   return !!result.valid

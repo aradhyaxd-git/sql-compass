@@ -139,10 +139,6 @@ export async function exchangeGoogleCode(
 ): Promise<AuthResult> {
   const googlePayload = await verifyGoogleAuthorizationCode(code, redirectUri)
 
-  const adminIds = (process.env.ADMIN_USER_IDS || '').split(',').map((id) => id.trim()).filter(Boolean)
-  const adminEmail = (process.env.ADMIN_EMAIL || '').toLowerCase().trim()
-  const isAdmin = (adminEmail && googlePayload.email === adminEmail) || (googlePayload.googleId && adminIds.includes(googlePayload.googleId))
-
   let user = await User.findOne({ $or: [{ googleId: googlePayload.googleId }, { email: googlePayload.email }] })
 
   if (!user) {
@@ -151,7 +147,7 @@ export async function exchangeGoogleCode(
       name: googlePayload.name,
       picture: googlePayload.picture,
       googleId: googlePayload.googleId,
-      role: isAdmin ? 'admin' : 'user',
+      role: 'user',
       twoFactorEnabled: false,
     })
     logger.info('Created new user via Google OAuth awaiting username selection', { userId: user._id.toString() })
@@ -159,9 +155,6 @@ export async function exchangeGoogleCode(
     user.name = googlePayload.name
     user.picture = googlePayload.picture
     if (!user.googleId) user.googleId = googlePayload.googleId
-    if (isAdmin && user.role !== 'admin') {
-      user.role = 'admin'
-    }
     await user.save()
   }
 
@@ -230,32 +223,6 @@ export async function authenticateWithPassword(
 
   if (!username || !password) {
     throw new Error('Username and password are required')
-  }
-
-  const envAdminEmail = (process.env.ADMIN_EMAIL || '').toLowerCase().trim()
-  const envAdminPassword = process.env.ADMIN_PASSWORD || ''
-
-  if (
-    envAdminEmail &&
-    envAdminPassword &&
-    username === 'admin' &&
-    password === envAdminPassword
-  ) {
-    let adminUser = await User.findOne({ username: 'admin' })
-    if (!adminUser) {
-      adminUser = await User.create({
-        email: envAdminEmail,
-        username: 'admin',
-        name: 'Administrator',
-        role: 'admin',
-        twoFactorEnabled: false,
-      })
-    } else if (adminUser.role !== 'admin') {
-      adminUser.role = 'admin'
-      await adminUser.save()
-    }
-
-    return prepareMandatory2FAResult(adminUser)
   }
 
   const existingUser = await User.findOne({ username }).select('+passwordHash')

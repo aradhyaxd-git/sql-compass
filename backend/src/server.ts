@@ -12,7 +12,7 @@ import adminRoutes from './routes/adminRouter.js'
 import authRoutes from './routes/authRouter.js'
 import mongoose from 'mongoose'
 import { globalLimiter } from './middleware/rateLimiter.js'
-import { logger, distributedTracingMiddleware } from './utils/logger.js'
+import { logger, distributedTracingMiddleware, getCurrentRequestId } from './utils/logger.js'
 import { formatPrometheusMetrics } from './services/metricsService.js'
 
 const app = express()
@@ -61,6 +61,7 @@ app.use(
       callback(null, false)
     },
     credentials: true,
+    exposedHeaders: ['X-Request-ID', 'X-Correlation-ID'],
   })
 )
 
@@ -136,12 +137,14 @@ app.use((_, res) => {
 })
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const requestId = getCurrentRequestId()
   logger.error('Unhandled express exception', {
     event: 'unhandled_error',
+    requestId,
     error: err.message,
     stack: err.stack,
   })
-  res.status(500).json({ success: false, message: 'Internal server error' })
+  res.status(500).json({ success: false, message: 'Internal server error', requestId })
 })
 
 const startServer = async (): Promise<void> => {

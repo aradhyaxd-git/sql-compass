@@ -18,7 +18,7 @@ export interface AuthContextOutletType {
 
 export const AuthLayout: React.FC = () => {
   const { isLoaded, isSignedIn, handleOAuthCallback } = useAuth()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const prefersReducedMotion = useReducedMotion()
 
@@ -72,6 +72,7 @@ export const AuthLayout: React.FC = () => {
     handleOAuthCallback(oauthCode)
       .then((res) => {
         if (!active) return
+        setSearchParams({}, { replace: true })
         window.history.replaceState({}, '', window.location.pathname)
         setOauthError(null)
         setSettledOAuthCode(oauthCode)
@@ -95,15 +96,27 @@ export const AuthLayout: React.FC = () => {
       .catch((err: unknown) => {
         if (!active) return
         hasHandledOAuthRef.current = false
-        const msg = err instanceof Error ? err.message : String(err)
+        setSearchParams({}, { replace: true })
+        window.history.replaceState({}, '', window.location.pathname)
+        const axiosLike = err as {
+          response?: { data?: { message?: string; requestId?: string }; headers?: Record<string, string> }
+          message?: string
+        }
+        const serverMessage = axiosLike?.response?.data?.message
+        const requestId =
+          axiosLike?.response?.data?.requestId ||
+          axiosLike?.response?.headers?.['x-request-id']
+        const msg =
+          serverMessage || (err instanceof Error ? err.message : String(err))
+        const refSuffix = requestId ? ` (Ref: ${requestId})` : ''
         setSettledOAuthCode(oauthCode)
-        setOauthError(`Google authentication failed: ${msg}`)
+        setOauthError(`Google authentication failed: ${msg}${refSuffix}`)
       })
 
     return () => {
       active = false
     }
-  }, [oauthCode, isSignedIn, mfaState, googleChallengeToken, settledOAuthCode, handleOAuthCallback, navigate])
+  }, [oauthCode, isSignedIn, mfaState, googleChallengeToken, settledOAuthCode, handleOAuthCallback, navigate, setSearchParams])
 
   if (!isLoaded) {
     return (
