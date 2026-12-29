@@ -6,6 +6,7 @@ import { useTheme } from '@/context/ThemeContext'
 import { useAuth } from '@/context/AuthContext'
 import Needle from '@/components/mascot/Needle'
 import CommandPalette from '@/components/ui/CommandPalette'
+import AnimatedContent from '@/components/ui/AnimatedContent'
 import LandingHero from '@/components/landing/LandingHero'
 import LandingStackStrip from '@/components/landing/LandingStackStrip'
 import LandingBento from '@/components/landing/LandingBento'
@@ -169,12 +170,24 @@ export default function Landing() {
 
       <main>
         <LandingHero isDark={isDark} isSignedIn={isSignedIn} />
-        <LandingStackStrip />
-        <LandingBento />
-        <LandingSandbox />
-        <LandingProblems />
-        <LandingFaq />
-        <LandingClosing isDark={isDark} isSignedIn={isSignedIn} />
+        <AnimatedContent distance={22} duration={0.48} threshold={0.04} ease="power3.out">
+          <LandingStackStrip />
+        </AnimatedContent>
+        <AnimatedContent distance={28} duration={0.55} threshold={0.06} ease="power3.out">
+          <LandingBento />
+        </AnimatedContent>
+        <AnimatedContent distance={28} duration={0.55} threshold={0.06} ease="power3.out">
+          <LandingSandbox />
+        </AnimatedContent>
+        <AnimatedContent distance={28} duration={0.55} threshold={0.06} ease="power3.out">
+          <LandingProblems />
+        </AnimatedContent>
+        <AnimatedContent distance={24} duration={0.5} threshold={0.06} ease="power3.out">
+          <LandingFaq />
+        </AnimatedContent>
+        <AnimatedContent distance={24} duration={0.55} threshold={0.06} ease="power3.out">
+          <LandingClosing isDark={isDark} isSignedIn={isSignedIn} />
+        </AnimatedContent>
       </main>
     </div>
   )
