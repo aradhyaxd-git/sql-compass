@@ -30,9 +30,9 @@ const SPRING = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
 const HERO_PRESETS = [
-  { label: 'Average salary by department', sql: 'SELECT department, ROUND(AVG(salary), 2) FROM employees GROUP BY department HAVING AVG(salary) > 65000;' },
-  { label: 'Customers with no orders', sql: 'SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL;' },
-  { label: 'Second highest salary', sql: 'SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees);' },
+  { label: 'Avg salary', sql: 'SELECT department, ROUND(AVG(salary), 2) FROM employees GROUP BY department HAVING AVG(salary) > 65000;' },
+  { label: 'No orders', sql: 'SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL;' },
+  { label: '2nd highest', sql: 'SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees);' },
 ]
 
 const PIPELINE_STAGES = [
@@ -275,7 +275,7 @@ export default function Landing() {
 
       <main>
         {/* 1. HERO: Editorial serif + Claude Code prompt bar + Shader halo + Live Query X-ray */}
-        <section className="relative overflow-hidden px-5 pt-14 pb-20 sm:pt-20 sm:pb-24">
+        <section className="relative overflow-hidden px-5 pt-10 pb-20 sm:pt-14 sm:pb-24">
           {/* Subtle architectural grid rails */}
           <div
             className="pointer-events-none absolute inset-0 opacity-60"
@@ -300,9 +300,9 @@ export default function Landing() {
               shape="horizon"
               characters=" .:+xX0"
               cellSize={18}
-              density={isDark ? 0.65 : 0.45}
-              glyphOpacity={isDark ? 0.34 : 0.22}
-              gradientOpacity={isDark ? 0.38 : 0.22}
+              density={isDark ? 0.58 : 0.36}
+              glyphOpacity={isDark ? 0.3 : 0.14}
+              gradientOpacity={isDark ? 0.38 : 0.18}
               glow={isDark ? 0.14 : 0}
               grain={0.03}
               flicker={0.08}
@@ -371,17 +371,17 @@ export default function Landing() {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.2, ease: EASE_OUT }}
-              className="mx-auto mt-10 max-w-2xl overflow-hidden rounded-2xl border border-border-strong bg-card/95 p-1.5 text-left shadow-[var(--xi-shadow-panel)] backdrop-blur-md"
+              className="mx-auto mt-8 max-w-3xl overflow-hidden rounded-2xl border border-border-strong bg-card/95 p-1.5 text-left shadow-[var(--xi-shadow-panel)] backdrop-blur-md"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-1.5 pb-2">
-                <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-2">
+                <div className="flex flex-wrap items-center gap-1">
                   {HERO_PRESETS.map((preset, i) => (
                     <button
                       key={preset.label}
                       type="button"
                       onClick={() => setPromptIdx(i)}
                       className={cn(
-                        'cursor-pointer rounded-md px-2.5 py-1 font-mono text-xs transition-colors',
+                        'cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 font-mono text-xs transition-colors',
                         promptIdx === i
                           ? 'border border-brand-border bg-brand-muted text-brand'
                           : 'border border-transparent text-text-secondary hover:bg-subtle hover:text-text-primary'
@@ -391,7 +391,7 @@ export default function Landing() {
                     </button>
                   ))}
                 </div>
-                <span className="font-mono text-xs text-text-muted">PostgreSQL 16</span>
+                <span className="shrink-0 font-mono text-xs text-text-muted">PostgreSQL 16</span>
               </div>
 
               <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-input px-3.5 py-3">
@@ -411,7 +411,7 @@ export default function Landing() {
             </motion.div>
 
             {/* Scroll-to-expand live Query X-ray workbench */}
-            <div ref={stageRef} className="mt-10">
+            <div ref={stageRef} className="mt-8">
               <motion.div
                 style={{ scale: stageScale, y: stageY }}
                 className="rounded-2xl border border-border-strong bg-card/85 p-1.5 text-left shadow-[var(--xi-shadow-panel)]"
