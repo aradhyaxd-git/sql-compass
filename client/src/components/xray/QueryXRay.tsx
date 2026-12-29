@@ -377,7 +377,7 @@ export function QueryXRay() {
         className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3"
         style={{ background: 'var(--xi-elevated)', borderColor: 'var(--xi-rule)' }}
       >
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Execution stages">
+        <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Execution stages">
           {stages.map((s, idx) => {
             const active = idx === stageIdx
             const linked = hoveredClause === s.id
@@ -390,17 +390,23 @@ export function QueryXRay() {
                 onClick={() => setStageIdx(idx)}
                 onMouseEnter={() => setHoveredClause(s.id)}
                 onMouseLeave={() => setHoveredClause(null)}
-                className="cursor-pointer rounded-md px-2.5 py-1.5 transition-[color,background-color] duration-[120ms]"
+                className="relative cursor-pointer rounded-md px-2.5 py-1.5 transition-colors duration-[120ms]"
                 style={{
                   fontFamily: "'Geist Mono', monospace",
                   fontSize: '13px',
                   fontWeight: active ? 600 : 500,
                   color: active || linked ? 'var(--xi-accent)' : 'var(--xi-secondary)',
-                  background: active ? 'var(--xi-accent-soft)' : 'transparent',
-                  border: `1px solid ${active ? 'var(--xi-accent)' : 'transparent'}`,
                 }}
               >
-                {s.label}
+                {active && (
+                  <motion.span
+                    layoutId="xray-stage-pill"
+                    transition={{ type: 'spring', stiffness: 440, damping: 32, mass: 0.7 }}
+                    className="absolute inset-0 rounded-md border"
+                    style={{ background: 'var(--xi-accent-soft)', borderColor: 'var(--xi-accent)' }}
+                  />
+                )}
+                <span className="relative z-10">{s.label}</span>
               </button>
             )
           })}
@@ -412,8 +418,26 @@ export function QueryXRay() {
             style={{ fontFamily: "'Geist Mono', monospace", fontSize: '13px', color: 'var(--xi-secondary)' }}
           >
             <Needle state={needleState} size={22} />
-            <span>
-              {activeStage.inCount} in → <strong style={{ color: 'var(--xi-text)' }}>{activeStage.outCount} out</strong>
+            <span className="inline-flex items-center gap-1">
+              <motion.span
+                key={`in-${activeStage.inCount}`}
+                initial={reduced ? false : { opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18 }}
+              >
+                {activeStage.inCount}
+              </motion.span>
+              <span>in →</span>
+              <motion.strong
+                key={`out-${activeStage.outCount}`}
+                initial={reduced ? false : { opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18 }}
+                style={{ color: 'var(--xi-text)' }}
+              >
+                {activeStage.outCount}
+              </motion.strong>
+              <span>out</span>
             </span>
           </div>
           <div className="flex items-center gap-1">
