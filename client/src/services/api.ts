@@ -39,14 +39,21 @@ api.interceptors.response.use(
       error.response?.data?.requestId
     const requestId = serverRequestId || config?._requestId
 
-    console.error('[api_error]', {
-      requestId,
-      method: config?.method?.toUpperCase(),
-      url: config?.url,
-      status: error.response?.status,
-      message: error.response?.data?.message || error.message,
-      latencyMs,
-    })
+    const isExpectedAuthProbe =
+      error.response?.status === 401 &&
+      typeof config?.url === 'string' &&
+      config.url.includes('/api/auth/me')
+
+    if (!isExpectedAuthProbe) {
+      console.error('[api_error]', {
+        requestId,
+        method: config?.method?.toUpperCase(),
+        url: config?.url,
+        status: error.response?.status,
+        message: error.response?.data?.message || error.message,
+        latencyMs,
+      })
+    }
 
     return Promise.reject(error)
   }
