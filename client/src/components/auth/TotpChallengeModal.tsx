@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/context/AuthContext'
 import Modal from '@/components/ui/Modal'
-import Input from '@/components/ui/Input'
+import CodeSlots, { type CodeSlotsStatus } from '@/components/ui/CodeSlots'
 import Alert from '@/components/ui/Alert'
 
 interface TotpChallengeModalProps {
@@ -45,6 +45,7 @@ export const TotpChallengeModal: React.FC<TotpChallengeModalProps> = ({
 }) => {
   const { verify2FALogin } = useAuth()
   const [code, setCode] = useState('')
+  const [slotStatus, setSlotStatus] = useState<CodeSlotsStatus>('idle')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -59,10 +60,12 @@ export const TotpChallengeModal: React.FC<TotpChallengeModalProps> = ({
 
     try {
       await verify2FALogin(challengeToken, rawCode)
+      setSlotStatus('success')
       toast.success('Signed in successfully')
       onSuccess()
     } catch (err: unknown) {
       const msg = getErrorMessage(err, 'Invalid 2FA code')
+      setSlotStatus('error')
       setErrorMessage(msg)
       toast.error(msg)
     } finally {
@@ -76,11 +79,9 @@ export const TotpChallengeModal: React.FC<TotpChallengeModalProps> = ({
   }
 
   const handleCodeChange = (raw: string) => {
+    if (slotStatus === 'error') setSlotStatus('idle')
     const cleaned = raw.replace(/\D/g, '').slice(0, 6)
     setCode(cleaned)
-    if (cleaned.length === 6) {
-      void submitCode(cleaned)
-    }
   }
 
   return (
@@ -94,26 +95,20 @@ export const TotpChallengeModal: React.FC<TotpChallengeModalProps> = ({
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {errorMessage && <Alert type="error" message={errorMessage} onClose={() => setErrorMessage(null)} />}
 
-        <Input
-          label="Verification Code"
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          autoFocus
-          value={code}
-          onChange={(e) => handleCodeChange(e.target.value)}
-          onPaste={(e) => {
-            const pasted = e.clipboardData.getData('text')
-            if (pasted) {
-              e.preventDefault()
-              handleCodeChange(pasted)
-            }
-          }}
-          placeholder="000000"
-          leftIcon={<KeyRound size={16} />}
-          className="text-center font-mono text-lg tracking-[0.25em]"
-          disabled={isSubmitting}
-        />
+        <div className="flex flex-col items-center gap-2 py-1">
+          <CodeSlots
+            length={6}
+            value={code}
+            status={slotStatus}
+            autoFocus
+            disabled={isSubmitting}
+            ariaLabel="Verification Code"
+            onChange={handleCodeChange}
+            onComplete={(completed) => {
+              void submitCode(completed)
+            }}
+          />
+        </div>
 
         <div className="mt-1 flex gap-2.5">
           <button

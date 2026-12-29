@@ -80,34 +80,34 @@
 .dark {
   color-scheme: dark;
 
-  /* Claude Night — Deep Obsidian Dark Mode */
-  --bg-canvas: #0D0D0D;
-  --bg-card: #161616;
-  --bg-subtle: #1E1E1E;
-  --bg-elevated: #222222;
-  --bg-panel: #161616;
-  --bg-input: #111111;
+  /* Claude Night — Pure Black High-Contrast Dark Mode */
+  --bg-canvas: #090909;
+  --bg-card: #121212;
+  --bg-subtle: #1B1B1B;
+  --bg-elevated: #1F1F1F;
+  --bg-panel: #121212;
+  --bg-input: #0B0B0B;
 
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-default: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --border-active: #D97757;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --border-active: #E07A5F;
 
-  --text-primary: #ECECEC;
-  --text-secondary: #B4B4B4;
-  --text-muted: #8E8E8E;
-  --text-subtle: #6B6B6B;
+  --text-primary: #FFFFFF;
+  --text-secondary: #C4C4C4;
+  --text-muted: #999999;
+  --text-subtle: #737373;
 
-  --cta-bg: #ECECEC;
-  --cta-hover: #FFFFFF;
-  --cta-fg: #0D0D0D;
+  --cta-bg: #FFFFFF;
+  --cta-hover: #E8E8E8;
+  --cta-fg: #090909;
 
-  --brand-primary: #D97757;
-  --brand-hover: #E58C6E;
-  --brand-on-primary: #140B08;
-  --brand-light: rgba(217, 119, 87, 0.15);
-  --brand-muted: rgba(217, 119, 87, 0.11);
-  --brand-border: rgba(217, 119, 87, 0.34);
+  --brand-primary: #E07A5F;
+  --brand-hover: #EB9179;
+  --brand-on-primary: #140805;
+  --brand-light: rgba(224, 122, 95, 0.16);
+  --brand-muted: rgba(224, 122, 95, 0.12);
+  --brand-border: rgba(224, 122, 95, 0.4);
 
   --status-online: #3FB950;
   --status-online-bg: rgba(63, 185, 80, 0.12);
@@ -119,16 +119,16 @@
   --status-xp: #E3B341;
   --status-xp-bg: rgba(227, 179, 65, 0.12);
 
-  --xi-canvas: #0D0D0D;
-  --xi-surface: #161616;
-  --xi-elevated: #222222;
-  --xi-recessed: #111111;
-  --xi-text: #ECECEC;
-  --xi-secondary: #B4B4B4;
-  --xi-muted: #8E8E8E;
-  --xi-accent: #D97757;
-  --xi-accent-soft: rgba(217, 119, 87, 0.15);
-  --xi-kw: #D97757;
+  --xi-canvas: #090909;
+  --xi-surface: #121212;
+  --xi-elevated: #1F1F1F;
+  --xi-recessed: #0B0B0B;
+  --xi-text: #FFFFFF;
+  --xi-secondary: #C4C4C4;
+  --xi-muted: #999999;
+  --xi-accent: #E07A5F;
+  --xi-accent-soft: rgba(224, 122, 95, 0.16);
+  --xi-kw: #E07A5F;
   --xi-fn: #E3B341;
   --xi-str: #3FB950;
   --xi-num: #F47067;

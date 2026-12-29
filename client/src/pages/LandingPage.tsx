@@ -18,11 +18,10 @@ import {
   Copy,
   Check,
   Terminal,
-  ChevronRight,
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { useAuth } from '@/context/AuthContext'
-import GradientASCII from '@/components/ui/GradientASCII'
+import Antigravity from '@/components/ui/Antigravity'
 import Needle from '@/components/mascot/Needle'
 import QueryXRay from '@/components/xray/QueryXRay'
 import CommandPalette from '@/components/ui/CommandPalette'
@@ -46,96 +45,102 @@ const HERO_PRESETS = [
   },
 ]
 
-// Real VerdictReason states verified from backend/src/services/judgeService.ts
 const JUDGE_STATES = [
   {
     id: 'match',
     label: 'Match',
     ok: true,
     code: 'match',
-    message: 'All rows, columns, and types match the reference result.',
-    detail: 'Exact precision preserved ("007" !== 7, "Admin" !== "admin").',
+    message: '3 rows, 2 columns match exactly.',
+    rows: [
+      { col1: 'Engineering', col2: '142500.00', diff: false },
+      { col1: 'Product', col2: '118000.00', diff: false },
+      { col1: 'Design', col2: '94000.00', diff: false },
+    ],
   },
   {
     id: 'row_count_mismatch',
     label: 'Row count',
     ok: false,
     code: 'row_count_mismatch',
-    message: 'Expected 3 rows, but your query returned 5.',
-    detail: 'Check whether your WHERE or HAVING filter is dropping rows too late.',
-  },
-  {
-    id: 'column_count_mismatch',
-    label: 'Columns',
-    ok: false,
-    code: 'column_count_mismatch',
-    message: 'Expected 2 columns, but your query returned 3.',
-    detail: 'Extra projected columns are flagged before row comparison begins.',
+    message: 'Expected 3 rows, got 4.',
+    rows: [
+      { col1: 'Engineering', col2: '142500.00', diff: false },
+      { col1: 'Product', col2: '118000.00', diff: false },
+      { col1: 'Design', col2: '94000.00', diff: false },
+      { col1: 'Interns', col2: '42000.00', diff: true },
+    ],
   },
   {
     id: 'order_mismatch',
     label: 'Sort order',
     ok: false,
     code: 'order_mismatch',
-    message: 'Values match, but row order differs from the expected output.',
-    detail: 'Triggered only on challenges where orderMatters is enabled.',
+    message: 'Values match, row order differs.',
+    rows: [
+      { col1: 'Design', col2: '94000.00', diff: true },
+      { col1: 'Engineering', col2: '142500.00', diff: true },
+      { col1: 'Product', col2: '118000.00', diff: false },
+    ],
+  },
+  {
+    id: 'column_count_mismatch',
+    label: 'Columns',
+    ok: false,
+    code: 'column_count_mismatch',
+    message: 'Expected 2 columns, got 3.',
+    rows: [
+      { col1: 'Engineering', col2: '142500.00 · extra id', diff: true },
+      { col1: 'Product', col2: '118000.00 · extra id', diff: true },
+    ],
   },
 ]
 
-// Real LangGraph nodes verified from backend/src/graphs/hintGraph.ts
-const HINT_TRACE = [
-  { step: 'judge', label: 'Run against reference' },
-  { step: 'classify_error', label: 'Classify mistake' },
-  { step: 'pick_level', label: 'Pick level (1-3)' },
-  { step: 'generate_hint', label: 'Draft nudge' },
-  { step: 'leak_guard', label: 'Block answer leaks' },
+const AGENT_STEPS = [
+  { node: 'judge', action: 'Compare output against reference', out: 'verdict: wrong_filter' },
+  { node: 'classify_error', action: 'Identify mistake class', out: 'aggregate_in_where' },
+  { node: 'pick_level', action: 'Select hint depth', out: 'level: 1 of 3' },
+  { node: 'generate_hint', action: 'Draft focused nudge', out: 'no reference SQL included' },
+  { node: 'leak_guard', action: 'Verify zero answer leak', out: 'passed · ready' },
 ]
 
 const HINT_LEVELS = [
-  {
-    level: '1',
-    title: 'Nudge',
-    body: 'You are filtering on an aggregate before groups exist. Check which clause runs after GROUP BY.',
-  },
-  {
-    level: '2',
-    title: 'Concept',
-    body: 'WHERE evaluates individual rows before grouping. HAVING evaluates grouped summaries after grouping.',
-  },
-  {
-    level: '3',
-    title: 'Structure',
-    body: 'Keep GROUP BY department first, then place HAVING AVG(salary) > 65000 directly beneath it.',
-  },
+  { level: '1', text: 'Check which clause filters groups after GROUP BY finishes.' },
+  { level: '2', text: 'WHERE filters rows before grouping. HAVING filters groups after.' },
+  { level: '3', text: 'Put GROUP BY department first, then HAVING AVG(salary) > 65000.' },
 ]
 
-// Real EXPLAIN scan comparison derived from executionService.ts metrics
 const PLAN_MODES = [
   {
     id: 'seq',
     label: 'Seq Scan',
-    cost: 42.5,
-    maxCost: 50,
-    note: 'Scans every table page sequentially. Fine on small tables, slow at scale.',
+    totalCost: '42.50',
+    startupCost: '0.00',
+    planRows: '1240',
+    planWidth: '64 B',
+    ratio: 0.85,
+    nodeTypes: ['Seq Scan', 'HashAggregate'],
     tone: 'warning' as const,
   },
   {
     id: 'index',
     label: 'Index Scan',
-    cost: 8.4,
-    maxCost: 50,
-    note: 'Uses an index on the filter column to read only matching pages.',
+    totalCost: '8.40',
+    startupCost: '0.28',
+    planRows: '120',
+    planWidth: '64 B',
+    ratio: 0.2,
+    nodeTypes: ['Index Scan', 'Sort'],
     tone: 'online' as const,
   },
 ]
 
-// Real 5 MCP tools verified from backend/src/mcp/tools.ts
 const MCP_TOOLS = [
-  'list_challenges',
-  'get_schema',
-  'run_sandbox_query',
-  'evaluate_submission',
-  'request_guidance',
+  { name: 'list_challenges', role: 'Filter 39 problems by difficulty or topic' },
+  { name: 'get_schema', role: 'Read tables, column types, and sample rows' },
+  { name: 'run_sandbox_query', role: 'Execute SQL in isolated PostgreSQL' },
+  { name: 'evaluate_submission', role: 'Judge query against hidden reference' },
+  { name: 'request_guidance', role: 'Get leak-guarded hints (levels 1-3)' },
 ]
 
 const MCP_CONFIG = `{
@@ -147,7 +152,6 @@ const MCP_CONFIG = `{
   }
 }`
 
-// Real challenge titles from backend/src/seed.ts
 const PROBLEMS = [
   { id: '001', title: 'List All Employees', topic: 'SELECT', difficulty: 'easy' as const },
   { id: '002', title: 'Find High Earners', topic: 'WHERE', difficulty: 'easy' as const },
@@ -176,10 +180,10 @@ function SpotlightCard({
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.36, ease: EASE_OUT }}
+      transition={{ duration: 0.34, ease: EASE_OUT }}
       onMouseMove={(e) => {
         const rect = ref.current?.getBoundingClientRect()
         if (!rect) return
@@ -187,7 +191,7 @@ function SpotlightCard({
       }}
       onMouseLeave={() => setSpot((s) => ({ ...s, on: false }))}
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-border-strong bg-card p-6 shadow-[var(--xi-highlight)] transition-colors hover:border-brand/50',
+        'relative overflow-hidden rounded-xl border border-border-strong bg-card p-6 shadow-[var(--xi-highlight)] transition-colors hover:border-brand/50',
         className
       )}
     >
@@ -212,8 +216,8 @@ export default function Landing() {
 
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [promptIdx, setPromptIdx] = useState(0)
-  const [judgeIdx, setJudgeIdx] = useState(0)
-  const [traceIdx, setTraceIdx] = useState(4)
+  const [judgeIdx, setJudgeIdx] = useState(1)
+  const [stepIdx, setStepIdx] = useState(4)
   const [hintIdx, setHintIdx] = useState(0)
   const [planIdx, setPlanIdx] = useState(1)
   const [copiedMcp, setCopiedMcp] = useState(false)
@@ -231,11 +235,11 @@ export default function Landing() {
     target: stageRef,
     offset: ['start end', 'center center'],
   })
-  const stageScale = useSpring(useTransform(stageProgress, [0, 1], [0.95, 1]), {
+  const stageScale = useSpring(useTransform(stageProgress, [0, 1], [0.96, 1]), {
     stiffness: 220,
     damping: 30,
   })
-  const stageY = useSpring(useTransform(stageProgress, [0, 1], [22, 0]), {
+  const stageY = useSpring(useTransform(stageProgress, [0, 1], [20, 0]), {
     stiffness: 220,
     damping: 30,
   })
@@ -252,14 +256,14 @@ export default function Landing() {
     <div className="min-h-[100dvh] bg-canvas text-text-primary transition-colors duration-200">
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
-      {/* Calm, Claude Night sticky header */}
+      {/* Crisp minimal header */}
       <header className="sticky top-0 z-40 border-b border-border bg-canvas/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-3 px-5">
           <Link
             to="/"
             onMouseEnter={() => setLogoHover(true)}
             onMouseLeave={() => setLogoHover(false)}
-            className="inline-flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-[-0.02em] text-text-primary"
+            className="inline-flex shrink-0 items-center gap-2 text-[15px] font-semibold text-text-primary"
           >
             <Needle state={logoHover ? 'correct' : 'idle'} size={22} />
             <span>SQL Compass</span>
@@ -303,7 +307,7 @@ export default function Landing() {
             <motion.div whileTap={{ scale: 0.96 }}>
               <Link
                 to={isSignedIn ? '/dashboard' : '/auth/register'}
-                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md bg-cta px-3.5 text-[13px] font-semibold text-cta-fg transition-colors hover:bg-cta-hover"
+                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md bg-brand px-3.5 text-[13px] font-semibold text-brand-on transition-colors hover:bg-brand-hover"
               >
                 Start practising
               </Link>
@@ -312,40 +316,36 @@ export default function Landing() {
         </div>
         <motion.div
           style={{ scaleX: navProgress, transformOrigin: '0% 50%' }}
-          className="h-[2px] w-full bg-brand opacity-85"
+          className="h-[2px] w-full bg-brand"
           aria-hidden="true"
         />
       </header>
 
       <main>
-        {/* 1. HERO: Claude Night editorial serenity + interactive prompt bar + Query X-ray */}
-        <section className="relative overflow-hidden px-5 pt-11 pb-20 sm:pt-16 sm:pb-24">
+        {/* 1. HERO: Straight upright type, black canvas contrast, copper accent, live Query X-ray */}
+        <section className="relative overflow-hidden px-5 pt-12 pb-16 sm:pt-16 sm:pb-20">
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-            <GradientASCII
+            <Antigravity
               lightMode={!isDark}
               colors={
                 isDark
-                  ? ['#0d0d0d', '#5c2d1e', '#d97757', '#ececec']
-                  : ['#fcfbf8', '#f6dfd5', '#d97757', '#a95133']
+                  ? ['#E07A5F', '#FFFFFF', '#737373']
+                  : ['#C2613F', '#141413', '#8C8881']
               }
-              shape="horizon"
-              characters=" .:+xX"
-              cellSize={20}
-              density={isDark ? 0.5 : 0.3}
-              glyphOpacity={isDark ? 0.24 : 0.12}
-              gradientOpacity={isDark ? 0.32 : 0.16}
-              glow={isDark ? 0.1 : 0}
-              grain={0.025}
-              flicker={0.06}
-              flow={0.35}
-              speed={0.28}
-              mouseInteraction={true}
-              scrambleRadius={0.12}
-              clickEffect="none"
+              colorMode="flow"
+              count={850}
+              magnetRadius={16}
+              ringRadius={15}
+              particleSize={0.95}
+              ambient={0.14}
+              opacity={isDark ? 0.52 : 0.36}
+              autoAnimate={true}
+              interactive={true}
+              clickRipple={true}
               intro={true}
             />
             <div
-              className="absolute inset-x-0 bottom-0 h-52"
+              className="absolute inset-x-0 bottom-0 h-48"
               style={{
                 background: 'linear-gradient(to top, var(--bg-canvas), transparent)',
               }}
@@ -354,29 +354,29 @@ export default function Landing() {
 
           <div className="relative z-10 mx-auto max-w-[1160px] text-center">
             <motion.h1
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.44, ease: EASE_OUT }}
-              className="mx-auto max-w-[15ch] font-serif text-[clamp(2.75rem,6.2vw,4.75rem)] leading-[1.04] font-normal tracking-[-0.025em] text-text-primary"
+              transition={{ duration: 0.4, ease: EASE_OUT }}
+              className="mx-auto max-w-[18ch] font-display text-[clamp(2.5rem,5.4vw,4.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-text-primary"
             >
-              See what your SQL actually does.
+              See every clause run.
             </motion.h1>
 
             <motion.p
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.08, ease: EASE_OUT }}
-              className="mx-auto mt-5 max-w-[52ch] text-[17px] leading-[1.6] text-text-secondary"
+              transition={{ duration: 0.38, delay: 0.06, ease: EASE_OUT }}
+              className="mx-auto mt-4 max-w-[54ch] text-[16px] text-text-secondary"
             >
-              Practice PostgreSQL in an isolated sandbox, inspect execution plans, and get hints that never leak the answer.
+              Real PostgreSQL 16 sandbox, EXPLAIN plans, and hints that never spoil the answer.
             </motion.p>
 
-            {/* Claude-style floating interactive prompt launcher */}
+            {/* Claude Code command bar */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.42, delay: 0.15, ease: EASE_OUT }}
-              className="mx-auto mt-8 max-w-3xl overflow-hidden rounded-2xl border border-border-strong bg-card/95 p-1.5 text-left shadow-[var(--xi-shadow-panel)] backdrop-blur-md"
+              transition={{ duration: 0.4, delay: 0.12, ease: EASE_OUT }}
+              className="mx-auto mt-7 max-w-3xl overflow-hidden rounded-xl border border-border-strong bg-card/95 p-1.5 text-left shadow-[var(--xi-shadow-panel)] backdrop-blur-md"
             >
               <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-2">
                 <div className="flex items-center gap-1 overflow-x-auto">
@@ -394,7 +394,7 @@ export default function Landing() {
                     >
                       {promptIdx === i && (
                         <motion.span
-                          layoutId="hero-preset-pill"
+                          layoutId="hero-preset-tab"
                           transition={SPRING}
                           className="absolute inset-0 rounded-md border border-brand-border bg-brand-muted"
                         />
@@ -408,7 +408,7 @@ export default function Landing() {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-input px-3.5 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-input px-3.5 py-2.5">
                 <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-text-primary">
                   <span className="mr-2 select-none text-brand">&gt;</span>
                   {HERO_PRESETS[promptIdx].sql}
@@ -417,7 +417,7 @@ export default function Landing() {
                   type="button"
                   whileTap={{ scale: 0.95 }}
                   onClick={() => navigate('/dashboard')}
-                  className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-cta px-3 font-mono text-xs font-medium text-cta-fg transition-colors hover:bg-cta-hover"
+                  className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-brand px-3 font-mono text-xs font-semibold text-brand-on transition-colors hover:bg-brand-hover"
                 >
                   <span>Run</span>
                   <CornerDownLeft size={12} />
@@ -425,11 +425,11 @@ export default function Landing() {
               </div>
             </motion.div>
 
-            {/* Scroll-to-expand live Query X-ray workbench */}
-            <div ref={stageRef} className="mt-9">
+            {/* Elevated live Query X-ray workbench */}
+            <div ref={stageRef} className="mt-8">
               <motion.div
                 style={{ scale: stageScale, y: stageY }}
-                className="rounded-2xl border border-border-strong bg-card/85 p-1.5 text-left shadow-[var(--xi-shadow-panel)]"
+                className="rounded-xl border border-border-strong bg-card/85 p-1.5 text-left shadow-[var(--xi-shadow-panel)]"
               >
                 <QueryXRay />
               </motion.div>
@@ -437,41 +437,36 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* 2. REAL BACKEND FEATURES BENTO */}
-        <section className="mx-auto max-w-[1160px] border-t border-border px-5 py-20">
-          <div className="mb-10 max-w-2xl">
-            <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] leading-[1.08] font-normal tracking-[-0.02em] text-text-primary">
-              Built on a real judge, planner, and tutor.
+        {/* 2. DETAILED BENTO GRID — real backend execution, agent trace, cost, MCP */}
+        <section className="mx-auto max-w-[1160px] border-t border-border px-5 py-16">
+          <div className="mb-8">
+            <h2 className="font-display text-[clamp(1.6rem,2.8vw,2.2rem)] font-semibold tracking-[-0.02em] text-text-primary">
+              Inside every run
             </h2>
-            <p className="mt-3 text-[16px] leading-[1.6] text-text-secondary">
-              Every card below mirrors an actual backend service in SQL Compass — click to inspect how it behaves.
+            <p className="mt-1.5 text-[15px] text-text-secondary">
+              Click any state below to inspect what the judge, hint graph, planner, and MCP server actually do.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* A: Precision Judge (judgeService.ts) */}
+            {/* A: Judge diff with real row comparison */}
             <SpotlightCard className="lg:col-span-7">
-              <div className="flex h-full flex-col justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-display text-lg font-semibold text-text-primary">
-                      Deterministic verdict judge
-                    </h3>
-                    <span className="font-mono text-xs text-text-muted">judgeService.ts</span>
-                  </div>
-                  <p className="mt-1.5 text-sm text-text-secondary">
-                    Checks columns, row counts, exact types, and row order without ever leaking the reference query.
-                  </p>
+              <div className="flex h-full flex-col justify-between gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-display text-base font-semibold text-text-primary">
+                    Deterministic verdict judge
+                  </h3>
+                  <span className="font-mono text-xs text-text-muted">judgeService.ts</span>
                 </div>
 
-                <div className="mt-5 flex flex-wrap gap-1 rounded-lg border border-border bg-subtle p-1 w-fit">
+                <div className="flex flex-wrap gap-1 border-b border-border pb-2">
                   {JUDGE_STATES.map((st, i) => (
                     <button
                       key={st.id}
                       type="button"
                       onClick={() => setJudgeIdx(i)}
                       className={cn(
-                        'relative cursor-pointer rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors',
+                        'relative cursor-pointer px-2.5 py-1 font-mono text-xs font-medium transition-colors',
                         judgeIdx === i
                           ? st.ok
                             ? 'text-online'
@@ -479,249 +474,255 @@ export default function Landing() {
                           : 'text-text-secondary hover:text-text-primary'
                       )}
                     >
+                      {st.label}
                       {judgeIdx === i && (
                         <motion.span
-                          layoutId="judge-state-pill"
+                          layoutId="judge-underline"
                           transition={SPRING}
-                          className="absolute inset-0 rounded-md border border-border-strong bg-card"
+                          className={cn(
+                            'absolute inset-x-0 -bottom-2 h-[2px]',
+                            st.ok ? 'bg-online' : 'bg-danger'
+                          )}
                         />
                       )}
-                      <span className="relative z-10">{st.label}</span>
                     </button>
                   ))}
                 </div>
 
-                <div className="mt-4 rounded-xl border border-border bg-input p-4">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={currentJudge.id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.16, ease: EASE_OUT }}
-                      className="flex items-start gap-3"
-                    >
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentJudge.id}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16, ease: EASE_OUT }}
+                    className="space-y-3"
+                  >
+                    <div className="flex items-center gap-2 font-mono text-xs">
                       {currentJudge.ok ? (
-                        <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-online" />
+                        <CheckCircle2 size={15} className="text-online" />
                       ) : (
-                        <AlertCircle size={18} className="mt-0.5 shrink-0 text-danger" />
+                        <AlertCircle size={15} className="text-danger" />
                       )}
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <code
-                            className={cn(
-                              'font-mono text-xs font-semibold',
-                              currentJudge.ok ? 'text-online' : 'text-danger'
-                            )}
-                          >
-                            {currentJudge.code}
-                          </code>
-                        </div>
-                        <p className="mt-1 text-sm text-text-primary">{currentJudge.message}</p>
-                        <p className="mt-1 font-mono text-xs text-text-muted">{currentJudge.detail}</p>
+                      <span className={currentJudge.ok ? 'text-online' : 'text-danger'}>
+                        {currentJudge.code}
+                      </span>
+                      <span className="text-text-secondary">{currentJudge.message}</span>
+                    </div>
+
+                    <div className="overflow-hidden rounded-lg border border-border bg-input font-mono text-xs">
+                      <div className="grid grid-cols-2 border-b border-border bg-subtle px-3 py-1.5 text-text-muted">
+                        <span>department</span>
+                        <span className="text-right">avg_salary</span>
                       </div>
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
+                      {currentJudge.rows.map((r) => (
+                        <div
+                          key={r.col1}
+                          className={cn(
+                            'grid grid-cols-2 border-b border-border-subtle px-3 py-1.5 last:border-b-0 tabular-nums',
+                            r.diff ? 'bg-danger-bg text-danger' : 'text-text-primary'
+                          )}
+                        >
+                          <span>{r.col1}</span>
+                          <span className="text-right">{r.col2}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </SpotlightCard>
 
-            {/* B: EXPLAIN Plan Inspector (executionService.ts) */}
+            {/* B: EXPLAIN plan cost metrics */}
             <SpotlightCard className="lg:col-span-5">
-              <div className="flex h-full flex-col justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-display text-lg font-semibold text-text-primary">
-                      EXPLAIN plan cost
-                    </h3>
-                    <span className="font-mono text-xs text-text-muted">executionService.ts</span>
-                  </div>
-                  <p className="mt-1.5 text-sm text-text-secondary">
-                    See whether PostgreSQL scanned the whole table or used an index.
-                  </p>
+              <div className="flex h-full flex-col justify-between gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-display text-base font-semibold text-text-primary">
+                    EXPLAIN plan metrics
+                  </h3>
+                  <span className="font-mono text-xs text-text-muted">executionService.ts</span>
                 </div>
 
-                <div className="mt-5 flex w-fit gap-1 rounded-lg border border-border bg-subtle p-1">
+                <div className="flex gap-1 border-b border-border pb-2">
                   {PLAN_MODES.map((mode, i) => (
                     <button
                       key={mode.id}
                       type="button"
                       onClick={() => setPlanIdx(i)}
                       className={cn(
-                        'relative cursor-pointer rounded-md px-3 py-1 font-mono text-xs font-medium transition-colors',
+                        'relative cursor-pointer px-2.5 py-1 font-mono text-xs font-medium transition-colors',
                         planIdx === i ? 'text-text-primary' : 'text-text-secondary hover:text-text-primary'
                       )}
                     >
+                      {mode.label}
                       {planIdx === i && (
                         <motion.span
-                          layoutId="plan-mode-pill"
+                          layoutId="plan-underline"
                           transition={SPRING}
-                          className="absolute inset-0 rounded-md border border-border-strong bg-card"
+                          className="absolute inset-x-0 -bottom-2 h-[2px] bg-brand"
                         />
                       )}
-                      <span className="relative z-10">{mode.label}</span>
                     </button>
                   ))}
                 </div>
 
-                <div className="mt-4 rounded-xl border border-border bg-input p-4">
-                  <div className="mb-2 flex items-center justify-between font-mono text-xs">
-                    <span className="text-text-secondary">Estimated total cost</span>
-                    <span
-                      className={cn(
-                        'font-semibold tabular-nums',
-                        currentPlan.tone === 'online' ? 'text-online' : 'text-warning'
-                      )}
-                    >
-                      {currentPlan.cost.toFixed(1)}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-subtle">
-                    <motion.div
-                      animate={{ scaleX: currentPlan.cost / currentPlan.maxCost }}
-                      transition={{ duration: 0.28, ease: EASE_OUT }}
-                      className={cn(
-                        'h-full w-full origin-left rounded-full',
-                        currentPlan.tone === 'online' ? 'bg-online' : 'bg-warning'
-                      )}
-                    />
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-                    {currentPlan.note}
-                  </p>
-                </div>
-              </div>
-            </SpotlightCard>
-
-            {/* C: LangGraph Hint Tutor (hintGraph.ts) */}
-            <SpotlightCard className="lg:col-span-7">
-              <div className="flex h-full flex-col justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-display text-lg font-semibold text-text-primary">
-                      Leak-guarded hint graph
-                    </h3>
-                    <span className="font-mono text-xs text-text-muted">hintGraph.ts</span>
-                  </div>
-                  <p className="mt-1.5 text-sm text-text-secondary">
-                    Classifies your actual error before drafting a nudge, then checks for answer leaks.
-                  </p>
-                </div>
-
-                {/* Real LangGraph node trace */}
-                <div className="mt-5 flex flex-wrap items-center gap-1.5">
-                  {HINT_TRACE.map((node, i) => (
-                    <div key={node.step} className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setTraceIdx(i)}
+                <div className="space-y-4">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between font-mono text-xs">
+                      <span className="text-text-secondary">totalCost</span>
+                      <span
                         className={cn(
-                          'cursor-pointer rounded-md border px-2.5 py-1 font-mono text-xs transition-colors',
-                          traceIdx === i
-                            ? 'border-brand-border bg-brand-muted text-brand'
-                            : 'border-border bg-subtle text-text-secondary hover:text-text-primary'
+                          'font-semibold tabular-nums',
+                          currentPlan.tone === 'online' ? 'text-online' : 'text-warning'
                         )}
                       >
-                        {node.step}
-                      </button>
-                      {i < HINT_TRACE.length - 1 && (
-                        <ChevronRight size={12} className="text-text-subtle" />
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-4 rounded-xl border border-border bg-input p-4">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Needle state={hintIdx === 2 ? 'correct' : 'idle'} size={18} />
-                      <span className="font-mono text-xs text-text-muted">
-                        Step: {HINT_TRACE[traceIdx].label}
+                        {currentPlan.totalCost}
                       </span>
                     </div>
-                    <div className="flex gap-1">
-                      {HINT_LEVELS.map((h, i) => (
-                        <button
-                          key={h.level}
-                          type="button"
-                          onClick={() => setHintIdx(i)}
-                          aria-label={`Hint level ${h.level}`}
-                          className={cn(
-                            'h-6 w-7 cursor-pointer rounded border font-mono text-xs font-semibold transition-colors',
-                            hintIdx === i
-                              ? 'border-brand-border bg-brand-muted text-brand'
-                              : 'border-border bg-card text-text-secondary hover:text-text-primary'
-                          )}
-                        >
-                          {h.level}
-                        </button>
-                      ))}
+                    <div className="h-2 overflow-hidden rounded-sm bg-subtle">
+                      <motion.div
+                        animate={{ scaleX: currentPlan.ratio }}
+                        transition={{ duration: 0.26, ease: EASE_OUT }}
+                        className={cn(
+                          'h-full w-full origin-left',
+                          currentPlan.tone === 'online' ? 'bg-online' : 'bg-warning'
+                        )}
+                      />
                     </div>
                   </div>
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={hintIdx}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.16, ease: EASE_OUT }}
-                    >
-                      <div className="text-sm font-semibold text-text-primary">
-                        {HINT_LEVELS[hintIdx].title}
+
+                  <div className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-input font-mono text-xs">
+                    <div className="p-2.5">
+                      <div className="text-text-muted">startup</div>
+                      <div className="mt-0.5 font-semibold text-text-primary tabular-nums">
+                        {currentPlan.startupCost}
                       </div>
-                      <p className="mt-1 font-mono text-xs leading-relaxed text-text-secondary">
-                        {HINT_LEVELS[hintIdx].body}
-                      </p>
-                    </motion.div>
-                  </AnimatePresence>
+                    </div>
+                    <div className="p-2.5">
+                      <div className="text-text-muted">rows</div>
+                      <div className="mt-0.5 font-semibold text-text-primary tabular-nums">
+                        {currentPlan.planRows}
+                      </div>
+                    </div>
+                    <div className="p-2.5">
+                      <div className="text-text-muted">width</div>
+                      <div className="mt-0.5 font-semibold text-text-primary tabular-nums">
+                        {currentPlan.planWidth}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="font-mono text-xs text-text-secondary">
+                    Nodes: {currentPlan.nodeTypes.join(' → ')}
+                  </div>
                 </div>
               </div>
             </SpotlightCard>
 
-            {/* D: Real MCP Server (mcp/tools.ts) */}
-            <SpotlightCard className="lg:col-span-5">
-              <div id="mcp" className="flex h-full flex-col justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-text-primary">
-                      <Terminal size={16} className="text-brand" />
-                      <span>Use inside Claude Code</span>
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={handleCopyMcp}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-2.5 py-1 font-mono text-xs text-text-secondary transition-colors hover:text-text-primary"
-                    >
-                      {copiedMcp ? (
-                        <>
-                          <Check size={12} className="text-online" />
-                          <span className="text-online">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={12} />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <p className="mt-1.5 text-sm text-text-secondary">
-                    Built-in MCP server exposing 5 real tools directly to your editor.
-                  </p>
+            {/* C: Agent Hint Process Trace */}
+            <SpotlightCard className="lg:col-span-7">
+              <div className="flex h-full flex-col justify-between gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-display text-base font-semibold text-text-primary">
+                    Hint agent trace
+                  </h3>
+                  <span className="font-mono text-xs text-text-muted">hintGraph.ts</span>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {MCP_TOOLS.map((tool) => (
-                    <span
-                      key={tool}
-                      className="rounded border border-border bg-subtle px-2 py-0.5 font-mono text-xs text-text-secondary"
-                    >
-                      {tool}
+                <div className="overflow-hidden rounded-lg border border-border bg-input divide-y divide-border-subtle">
+                  {AGENT_STEPS.map((s, i) => {
+                    const active = i === stepIdx
+                    return (
+                      <button
+                        key={s.node}
+                        type="button"
+                        onClick={() => setStepIdx(i)}
+                        className={cn(
+                          'flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-left font-mono text-xs transition-colors',
+                          active ? 'bg-brand-muted text-text-primary' : 'text-text-secondary hover:bg-subtle/60'
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className={cn('w-4 tabular-nums', active ? 'text-brand' : 'text-text-muted')}>
+                            {i + 1}
+                          </span>
+                          <span className={cn('font-semibold', active && 'text-brand')}>{s.node}</span>
+                          <span className="hidden truncate text-text-muted sm:inline">{s.action}</span>
+                        </div>
+                        <span className="shrink-0 text-text-muted">{s.out}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-subtle/60 px-3.5 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <Needle state={hintIdx === 2 ? 'correct' : 'idle'} size={18} />
+                    <span className="font-mono text-xs text-text-primary">
+                      {HINT_LEVELS[hintIdx].text}
                     </span>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    {HINT_LEVELS.map((h, i) => (
+                      <button
+                        key={h.level}
+                        type="button"
+                        onClick={() => setHintIdx(i)}
+                        className={cn(
+                          'h-6 w-7 cursor-pointer rounded border font-mono text-xs font-semibold transition-colors',
+                          hintIdx === i
+                            ? 'border-brand-border bg-brand-muted text-brand'
+                            : 'border-border bg-card text-text-secondary hover:text-text-primary'
+                        )}
+                      >
+                        {h.level}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </SpotlightCard>
+
+            {/* D: MCP Server for Claude Code */}
+            <SpotlightCard className="lg:col-span-5">
+              <div id="mcp" className="flex h-full flex-col justify-between gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 font-display text-base font-semibold text-text-primary">
+                    <Terminal size={15} className="text-brand" />
+                    <span>MCP server</span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={handleCopyMcp}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-2.5 py-1 font-mono text-xs text-text-secondary transition-colors hover:text-text-primary"
+                  >
+                    {copiedMcp ? (
+                      <>
+                        <Check size={12} className="text-online" />
+                        <span className="text-online">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={12} />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="divide-y divide-border-subtle rounded-lg border border-border bg-input">
+                  {MCP_TOOLS.map((tool) => (
+                    <div
+                      key={tool.name}
+                      className="flex items-baseline justify-between gap-3 px-3 py-1.5 font-mono text-xs"
+                    >
+                      <span className="shrink-0 text-brand">{tool.name}</span>
+                      <span className="truncate text-right text-text-muted">{tool.role}</span>
+                    </div>
                   ))}
                 </div>
 
-                <pre className="mt-4 overflow-x-auto rounded-xl border border-border bg-input p-3.5 font-mono text-xs leading-relaxed text-text-primary">
+                <pre className="overflow-x-auto rounded-lg border border-border bg-input p-3 font-mono text-xs leading-relaxed text-text-primary">
                   {MCP_CONFIG}
                 </pre>
               </div>
@@ -729,43 +730,43 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* 3. LeetCode-inspired Problem Explorer (39 real seeded challenges) */}
-        <section id="problems" className="mx-auto max-w-[1160px] border-t border-border px-5 py-20">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        {/* 3. Problem Table (LeetCode style, 39 seeded challenges) */}
+        <section id="problems" className="mx-auto max-w-[1160px] border-t border-border px-5 py-16">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="font-serif text-[clamp(1.9rem,3.2vw,2.6rem)] leading-[1.1] font-normal tracking-[-0.02em] text-text-primary">
-                39 seeded SQL challenges.
+              <h2 className="font-display text-[clamp(1.6rem,2.8vw,2.2rem)] font-semibold tracking-[-0.02em] text-text-primary">
+                39 seeded challenges
               </h2>
-              <p className="mt-2 text-[15px] text-text-secondary">
-                From basic SELECT filters to joins, aggregates, and subqueries.
+              <p className="mt-1 text-[15px] text-text-secondary">
+                Select a difficulty to filter the bank.
               </p>
             </div>
 
-            <div className="relative flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1">
+            <div className="relative flex gap-1 border-b border-border pb-1">
               {(['all', 'easy', 'medium', 'hard'] as const).map((lvl) => (
                 <button
                   key={lvl}
                   type="button"
                   onClick={() => setFilter(lvl)}
                   className={cn(
-                    'relative cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors',
+                    'relative cursor-pointer px-3 py-1.5 text-xs font-medium capitalize transition-colors',
                     filter === lvl ? 'text-brand' : 'text-text-secondary hover:text-text-primary'
                   )}
                 >
+                  {lvl}
                   {filter === lvl && (
                     <motion.span
-                      layoutId="claude-filter-pill"
+                      layoutId="problem-tab-underline"
                       transition={SPRING}
-                      className="absolute inset-0 rounded-md border border-brand-border bg-brand-muted"
+                      className="absolute inset-x-0 -bottom-1 h-[2px] bg-brand"
                     />
                   )}
-                  <span className="relative z-10">{lvl}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-border-strong bg-card">
+          <div className="overflow-hidden rounded-xl border border-border-strong bg-card">
             <div className="divide-y divide-border">
               <AnimatePresence mode="popLayout">
                 {filteredProblems.map((p) => (
@@ -775,11 +776,11 @@ export default function Landing() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.16, ease: EASE_OUT }}
+                    transition={{ duration: 0.14, ease: EASE_OUT }}
                   >
                     <Link
                       to="/dashboard"
-                      className="group flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-subtle/70"
+                      className="group flex items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-subtle/70"
                     >
                       <div className="flex min-w-0 items-center gap-4">
                         <span className="font-mono text-xs text-text-muted tabular-nums">
@@ -790,13 +791,13 @@ export default function Landing() {
                         </span>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-3">
-                        <span className="hidden rounded border border-border bg-input px-2 py-0.5 font-mono text-xs text-text-secondary sm:inline">
+                      <div className="flex shrink-0 items-center gap-4">
+                        <span className="hidden font-mono text-xs text-text-muted sm:inline">
                           {p.topic}
                         </span>
                         <span
                           className={cn(
-                            'w-16 text-right font-mono text-xs capitalize',
+                            'w-14 text-right font-mono text-xs capitalize',
                             p.difficulty === 'easy'
                               ? 'text-online'
                               : p.difficulty === 'medium'
@@ -806,10 +807,10 @@ export default function Landing() {
                         >
                           {p.difficulty}
                         </span>
-                        <span className="inline-flex items-center gap-1 font-mono text-xs text-brand opacity-0 transition-[opacity,transform] duration-150 group-hover:translate-x-0.5 group-hover:opacity-100">
-                          <span className="hidden sm:inline">Solve</span>
-                          <ArrowRight size={13} />
-                        </span>
+                        <ArrowRight
+                          size={14}
+                          className="-translate-x-1 text-brand opacity-0 transition-[opacity,transform] duration-150 group-hover:translate-x-0 group-hover:opacity-100"
+                        />
                       </div>
                     </Link>
                   </motion.div>
@@ -818,7 +819,7 @@ export default function Landing() {
             </div>
             <div className="flex items-center justify-between border-t border-border bg-subtle/60 px-5 py-3 text-xs text-text-secondary">
               <span className="font-mono tabular-nums">
-                Showing {filteredProblems.length} sample of 39 challenges
+                {filteredProblems.length} shown of 39 total
               </span>
               <Link
                 to="/dashboard"
@@ -833,7 +834,7 @@ export default function Landing() {
       </main>
 
       <footer className="border-t border-border bg-canvas">
-        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-[13px] text-text-secondary">
+        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-4 px-5 py-7 text-[13px] text-text-secondary">
           <div className="inline-flex items-center gap-2 font-medium text-text-primary">
             <Needle state="idle" size={18} />
             <span>SQL Compass</span>
