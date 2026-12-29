@@ -2,7 +2,7 @@
 
 ## Overview
 
-The SQL Compass API is a RESTful service built with Express.js and TypeScript. It coordinates database execution inside an isolated PostgreSQL sandbox, validates solutions against reference queries, serves progressive pedagogical hints via LangGraph, and records user XP and flight logs in MongoDB.
+The SQL Compass API is a RESTful service built with Express.js and TypeScript. It executes user SQL inside an AST-validated PostgreSQL sandbox, grades results deterministically against reference queries, serves progressive AI hints via LangGraph, and persists user accounts, assignments, XP, and attempt logs in MongoDB.
 
 - **Default Local Base URL**: `http://localhost:6000/api`
 - **Default Production Base URL**: `https://<render-service-name>.onrender.com/api`
@@ -11,180 +11,83 @@ The SQL Compass API is a RESTful service built with Express.js and TypeScript. I
 
 ## Authentication & Headers
 
-Protected endpoints require a Clerk-issued JWT token passed in the standard `Authorization` header:
+Protected endpoints require a custom JWT session token (`jsonwebtoken`) passed either via `httpOnly` cookie (`token` or `__session`) or the `Authorization` header:
 
 ```http
-Authorization: Bearer <clerk_session_jwt>
+Authorization: Bearer <session_jwt>
 ```
 
-Authentication is verified using `@clerk/backend` with:
-- Strict audience and origin checks (`authorizedParties: [CLIENT_ORIGIN]`).
-- Safe cookie parsing resilient against malformed encoding attacks.
-- Extraction of user identification into `req.userId`.
+Authentication (`backend/src/middleware/auth.ts`) supports:
+- Email/password registration and login (`bcryptjs`)
+- Google OAuth 2.0 (`google-auth-library`)
+- TOTP 2FA setup & verification (`otplib`, `qrcode`)
+- Safe cookie decoding resilient against malformed URI encoding
 
 ### Security Headers
-Every HTTP response includes standard security headers:
+Every HTTP response includes:
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains` (production only)
 
 ### Standard Response Structure
-
-#### Success Response
-```json
-{
-  "success": true,
-  "data": { ... }
-}
-```
-
-#### Error Response
-```json
-{
-  "success": false,
-  "message": "Human-readable description of the error",
-  "hint": "Optional dialect translation or guidance hint"
-}
-```
+- **Success**: `{ "success": true, "data": { ... } }`
+- **Error**: `{ "success": false, "message": "...", "hint": "Optional dialect hint" }`
 
 ---
 
 ## Rate Limiting & Concurrency Controls
 
-Endpoints are safeguarded by in-memory rate limiting and active execution guards:
-
 | Endpoint | Target | Limit | Window | Store |
 |---|---|---|---|---|
-| Global (all routes) | IP address | 100 requests | 15 minutes | In-memory |
-| `POST /api/execute` | User ID (or IP) | 20 executions | 5 minutes | In-memory |
-| `POST /api/hints` | User ID (or IP) | 10 hints | 10 minutes | In-memory |
+| Global (all routes) | IP address | 100 requests | 15 minutes | `SlidingWindowMemoryStore` |
+| `POST /api/query/execute` | User ID (or IP) | 20 executions | 5 minutes | `SlidingWindowMemoryStore` |
+| `POST /api/hints` | User ID (or IP) | 10 hints | 10 minutes | `SlidingWindowMemoryStore` |
 | Active Execution Guard | User ID (or IP) | 1 concurrent query | Lock duration | In-memory `Set` |
-
-When a rate limit is exceeded, the server returns HTTP `429 Too Many Requests`:
-```json
-{
-  "success": false,
-  "message": "Too many requests. Please slow down and try again shortly."
-}
-```
-
-When a user attempts to run a query while another query is already in-flight:
-```json
-{
-  "success": false,
-  "message": "A query is already executing for your account. Please wait for it to complete."
-}
-```
 
 ---
 
 ## Endpoints
 
-### 1. Assignments
+### 1. Authentication (`/api/auth`)
 
-#### GET /api/assignments
-Retrieves the complete catalog of practice assignments.
-
-- **Authentication**: Optional (attaches user context if present)
-- **Status Codes**: `200 OK`, `500 Internal Server Error`
-
-**Response Example (200 OK)**:
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "_id": "6718a2bc5f1234567890abcd",
-      "title": "Employees Earning More Than Their Managers",
-      "difficulty": "easy",
-      "description": "Find employees who earn more than their managers. Return the employee name under the alias Employee.",
-      "tags": ["JOIN", "SELF JOIN", "WHERE"],
-      "tableNames": ["employees"],
-      "createdAt": "2026-10-22T08:00:00.000Z"
-    }
-  ]
-}
-```
+- `GET /api/auth/google/url` — Generate Google OAuth consent URL
+- `POST /api/auth/google/callback` — Exchange Google OAuth code for session
+- `POST /api/auth/register` — Register with email/password
+- `POST /api/auth/login` — Email/password login (returns 2FA challenge if enabled)
+- `POST /api/auth/set-username` — Complete username onboarding
+- `POST /api/auth/2fa/login` — Verify TOTP code during login
+- `POST /api/auth/2fa/setup` *(Auth required)* — Generate TOTP secret & QR code
+- `POST /api/auth/2fa/confirm` *(Auth required)* — Enable 2FA with TOTP verification
+- `POST /api/auth/2fa/setup-confirm` — Confirm 2FA setup during challenge flow
+- `POST /api/auth/forgot-password` — Request password reset
+- `POST /api/auth/reset-password` — Reset password with token
+- `GET /api/auth/me` *(Auth required)* — Get current authenticated user
+- `POST /api/auth/logout` — Clear session cookie
 
 ---
 
-#### GET /api/assignments/:id
-Fetches details of a single assignment by its MongoDB ObjectId.
+### 2. Assignments (`/api/assignments`)
 
-- **Authentication**: Optional
-- **Path Parameters**:
-  - `id` (string, required): 24-character hexadecimal MongoDB ObjectId.
-- **Status Codes**: `200 OK`, `400 Bad Request`, `404 Not Found`, `500 Internal Server Error`
-
-**Response Example (200 OK)**:
-```json
-{
-  "success": true,
-  "data": {
-    "_id": "6718a2bc5f1234567890abcd",
-    "title": "Department Top Three Salaries",
-    "difficulty": "hard",
-    "description": "Find employees who earn top 3 unique salaries in each department.",
-    "tags": ["DENSE_RANK", "WINDOW FUNCTION", "JOIN", "CTE"],
-    "tableNames": ["employees", "departments"],
-    "schemaDetails": "TABLE: EMPLOYEES\n...",
-    "orderMatters": false,
-    "createdAt": "2026-10-22T08:00:00.000Z",
-    "updatedAt": "2026-10-22T08:00:00.000Z"
-  }
-}
-```
+- `GET /api/assignments` *(Optional Auth)* — List all 39 curriculum challenges.
+- `GET /api/assignments/:id` *(Optional Auth)* — Fetch a single assignment by MongoDB ObjectId.
+- `GET /api/assignments/:id/schema` *(Optional Auth)* — Fetch PostgreSQL column metadata and sample rows for the assignment's tables.
 
 ---
 
-#### GET /api/assignments/:id/schema
-Fetches interactive schema metadata and sample rows for the database tables referenced by the assignment.
+### 3. Query Execution & Evaluation (`/api/query`)
 
-- **Authentication**: Optional
-- **Path Parameters**:
-  - `id` (string, required): 24-character hexadecimal MongoDB ObjectId.
-- **Status Codes**: `200 OK`, `400 Bad Request`, `404 Not Found`, `500 Internal Server Error`
+#### `POST /api/query/execute`
+Executes a SQL statement inside the AST-validated PostgreSQL sandbox, grades it against the reference query, and records the attempt in MongoDB.
 
-**Response Example (200 OK)**:
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "tableName": "employees",
-      "columns": [
-        { "name": "id", "type": "integer", "nullable": false },
-        { "name": "name", "type": "character varying", "nullable": false },
-        { "name": "salary", "type": "integer", "nullable": false },
-        { "name": "manager_id", "type": "integer", "nullable": true }
-      ],
-      "sampleRows": [
-        { "id": 1, "name": "Joe", "salary": 70000, "manager_id": 3 },
-        { "id": 2, "name": "Henry", "salary": 80000, "manager_id": 4 }
-      ]
-    }
-  ]
-}
-```
-
----
-
-### 2. Query Execution & Evaluation
-
-#### POST /api/execute
-Executes a SQL statement within the secure sandbox, compares the resulting dataset against the canonical solution, and updates user progress.
-
-- **Authentication**: Required (`Bearer <token>`)
+- **Authentication**: Required
 - **Rate Limit**: 20 requests per 5 minutes per user
 - **Safety Constraints**:
-  - Query length capped at 10,000 characters.
-  - Multi-statement queries blocked.
-  - Disallowed functions (`pg_sleep`, file/system functions) blocked via AST.
-  - Restricted system tables (`pg_stat_activity`, `pg_shadow`, `pg_authid`) blocked.
-  - Write queries executed inside ephemeral `BEGIN ... ROLLBACK` transactions.
-  - Results capped at 500 rows and 2 MB memory payload budget.
-- **Status Codes**: `200 OK`, `400 Bad Request`, `404 Not Found`, `429 Too Many Requests`, `500 Internal Server Error`
+  - Query length capped at **4,000 characters** (`MAX_QUERY_LENGTH`).
+  - Single-statement enforcement via `pgsql-ast-parser`.
+  - Restricted functions (`pg_sleep`, `set_config`, file I/O, etc.) and system tables (`pg_stat_activity`, `pg_shadow`, `pg_authid`, etc.) blocked.
+  - Write/DDL statements run inside ephemeral `BEGIN ... ROLLBACK` transactions.
+  - Results capped at **500 rows** and **2 MB** memory payload budget.
 
 **Request Body**:
 ```json
@@ -194,23 +97,19 @@ Executes a SQL statement within the secure sandbox, compares the resulting datas
 }
 ```
 
-**Success Response (200 OK)**:
+**Success Response (`200 OK`)**:
 ```json
 {
   "success": true,
   "data": {
     "columns": ["Employee"],
-    "rows": [
-      { "Employee": "Joe" }
-    ],
-    "rawTuples": [
-      ["Joe"]
-    ],
+    "rows": [{ "Employee": "Joe" }],
+    "rawTuples": [["Joe"]],
     "rowCount": 1,
     "duration": 18,
     "verdict": {
       "correct": true,
-      "reason": "exact_match",
+      "reason": "match",
       "message": "Correct! Your query produced the expected results."
     },
     "xpEarned": 25
@@ -218,27 +117,17 @@ Executes a SQL statement within the secure sandbox, compares the resulting datas
 }
 ```
 
-**Syntax / Runtime Error Response (400 Bad Request)**:
-```json
-{
-  "success": false,
-  "message": "relation \"employee\" does not exist",
-  "hint": "PostgreSQL table names are case-sensitive if quoted; did you mean 'employees'?"
-}
-```
-
 ---
 
-### 3. Pedagogical Hints
+### 4. Pedagogical Hints (`/api/hints`)
 
-#### POST /api/hints
-Generates progressive, contextual AI hints using LangGraph and Gemini 2.0 Flash.
+#### `POST /api/hints`
+Generates progressive, contextual AI hints using `compiledHintGraph` (LangGraph + Groq/Gemini).
 
-- **Authentication**: Required (`Bearer <token>`)
+- **Authentication**: Required
 - **Rate Limit**: 10 requests per 10 minutes per user
 - **Input Cap**: `currentQuery` capped at 4,000 characters.
 - **Cache**: 10-minute in-memory TTL keyed by assignment, query hash, and level.
-- **Status Codes**: `200 OK`, `400 Bad Request`, `404 Not Found`, `429 Too Many Requests`, `500 Internal Server Error`
 
 **Request Body**:
 ```json
@@ -249,136 +138,24 @@ Generates progressive, contextual AI hints using LangGraph and Gemini 2.0 Flash.
 }
 ```
 
-**Parameter Details**:
-- `assignmentId` (string, required): Target assignment ObjectId.
-- `currentQuery` (string, optional): Current SQL draft in the editor.
-- `level` (number, optional, 1-3, default 1):
-  - `1`: Directional nudge highlighting the conceptual strategy.
-  - `2`: Syntactic scaffolding showing relevant clauses or joins without exact answers.
-  - `3`: Near-solution conceptual breakdown with strict solution leak guard protection.
+---
 
-**Response Example (200 OK)**:
-```json
-{
-  "success": true,
-  "data": {
-    "hint": "Consider how an employee record can be connected to another record in the same table using the manager_id field.",
-    "level": 1,
-    "errorClass": null,
-    "concept": "Self-join on primary key and foreign key",
-    "fromCache": false
-  }
-}
-```
+### 5. User Profile & Flight Log (`/api/profile`)
+
+- `GET /api/profile/stats` *(Auth required)* — Aggregated XP, level, accuracy, solve count, and streak days.
+- `GET /api/profile/attempts` *(Auth required)* — Paginated attempt history (`assignmentId` optional filter, `limit` 1–100).
 
 ---
 
-### 4. User Profile & Flight Log
+### 6. Admin Challenge Generation (`/api/admin`)
 
-#### GET /api/profile/stats
-Fetches the current user's aggregated learning statistics, XP, and solve counts.
-
-- **Authentication**: Required (`Bearer <token>`)
-- **Status Codes**: `200 OK`, `500 Internal Server Error`
-
-**Response Example (200 OK)**:
-```json
-{
-  "success": true,
-  "data": {
-    "userId": "user_2test123",
-    "totalXp": 450,
-    "level": 3,
-    "totalAttempts": 18,
-    "successfulAttempts": 12,
-    "completedAssignmentsCount": 10,
-    "accuracy": 66.7,
-    "streakDays": 4
-  }
-}
-```
+- `POST /api/admin/assignments/generate` *(Auth + Admin required)* — Triggers `compiledGeneratorGraph` to draft `1–5` challenges for a topic, difficulty, and table set, verified against PostgreSQL and LLM solvers.
+- `POST /api/admin/assignments/generate/:runId/resume` *(Auth + Admin required)* — Resumes an interrupted generation run (`Command({ resume: { approved } })`) to approve and persist generated challenges.
 
 ---
 
-#### GET /api/profile/attempts
-Retrieves the paginated flight log of execution attempts for the authenticated user.
+### 7. Health & Observability
 
-- **Authentication**: Required (`Bearer <token>`)
-- **Query Parameters**:
-  - `assignmentId` (string, optional): Filter attempts by specific assignment ObjectId.
-  - `limit` (number, optional, 1-100, default 20): Maximum records returned.
-- **Status Codes**: `200 OK`, `500 Internal Server Error`
-
-**Response Example (200 OK)**:
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "_id": "6718b5de9f22334455667788",
-      "userId": "user_2test123",
-      "assignmentId": "6718a2bc5f1234567890abcd",
-      "assignmentTitle": "Employees Earning More Than Their Managers",
-      "query": "SELECT e1.name AS \"Employee\" ...",
-      "status": "success",
-      "correct": true,
-      "verdictReason": "exact_match",
-      "rowCount": 1,
-      "xpAwarded": 25,
-      "createdAt": "2026-10-22T08:15:00.000Z"
-    }
-  ]
-}
-```
-
----
-
-### 5. Health & Observability
-
-#### GET /health
-Basic liveness probe for load balancers.
-
-- **Authentication**: None
-- **Response**:
-```json
-{
-  "status": "active",
-  "timestamp": "2026-10-22T08:30:00.000Z"
-}
-```
-
----
-
-#### GET /health/deep
-Readiness probe testing live connections to PostgreSQL sandbox and MongoDB Atlas.
-
-- **Authentication**: None (protected by global IP rate limiter)
-- **Response**:
-```json
-{
-  "status": "healthy",
-  "checks": {
-    "postgres": "ok",
-    "mongodb": "ok",
-    "server": "ok"
-  },
-  "timestamp": "2026-10-22T08:30:00.000Z"
-}
-```
-
----
-
-#### GET /metrics
-Prometheus metrics format exporter.
-
-- **Authentication**: None (protected by global IP rate limiter)
-- **Metrics Exported**:
-  - `sqlcompass_http_requests_total`
-  - `sqlcompass_query_executions_total`
-  - `sqlcompass_query_success_total`
-  - `sqlcompass_query_error_total`
-  - `sqlcompass_concurrency_rejected_total`
-  - `sqlcompass_verdicts_correct_total`
-  - `sqlcompass_verdicts_incorrect_total`
-  - `sqlcompass_hints_total`
-  - `sqlcompass_hints_cached_total`
+- `GET /health` — Fast public liveness probe (`200 OK`, no DB connection acquired).
+- `GET /health/deep` — Deep readiness check testing PostgreSQL and MongoDB (`200 OK` or `503 Service Unavailable`).
+- `GET /metrics` — Prometheus text format metrics (`sqlcompass_http_requests_total`, `sqlcompass_query_executions_total`, `sqlcompass_query_success_total`, `sqlcompass_query_error_total`, `sqlcompass_concurrency_rejected_total`, `sqlcompass_verdicts_correct_total`, `sqlcompass_verdicts_incorrect_total`, `sqlcompass_hints_total`, `sqlcompass_hints_cached_total`).
