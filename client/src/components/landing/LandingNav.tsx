@@ -1,154 +1,77 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import { Sun, Moon } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
-import { C, F, Pulse, Show } from './landingTokens'
+import { useAuth } from '@/context/AuthContext'
+
+export function BrandMark() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0 text-brand"
+    >
+      <circle cx="12" cy="12" r="9.5" />
+      <polygon points="16,8 14,14 8,16 10,10" fill="currentColor" fillOpacity="0.16" />
+    </svg>
+  )
+}
 
 export default function LandingNav() {
   const { theme, toggleTheme } = useTheme()
-  const [scrolled, setScrolled] = useState(false)
-
-  useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 20)
-    window.addEventListener('scroll', fn)
-    return () => window.removeEventListener('scroll', fn)
-  }, [])
+  const { isSignedIn } = useAuth()
 
   return (
-    <nav
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 200,
-        height: 54,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '0 36px',
-        background: 'var(--bg-card)',
-        borderBottom: '1px solid var(--border-default)',
-        boxShadow: scrolled ? 'var(--shadow-md)' : 'none',
-        backdropFilter: 'blur(20px)',
-        transition: 'all 0.3s ease',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-        <img
-          src="/logo.png"
-          alt="SQL Compass Logo"
-          style={{ width: 26, height: 26, objectFit: 'contain' }}
-        />
-        <span
-          style={{
-            fontFamily: F.display,
-            fontWeight: 700,
-            fontSize: 15,
-            color: C.t1,
-            letterSpacing: '-0.02em',
-          }}
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95">
+      <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-4 px-6">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-text-primary"
         >
-          SQL Compass
-        </span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginRight: 8 }}>
-          <Pulse />
-          <span
-            style={{
-              fontFamily: F.ui,
-              fontSize: 11,
-              color: C.t3,
-              letterSpacing: '0.04em',
-            }}
-          >
-            PostgreSQL Sandbox Ready
-          </span>
-        </div>
+          <BrandMark />
+          <span>SQL Compass</span>
+        </Link>
 
-        <button
-          onClick={toggleTheme}
-          aria-label="Toggle theme"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 32,
-            height: 32,
-            borderRadius: 6,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-default)',
-            color: C.t2,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-        </button>
-        <Show when="signed-out">
-          <Link to="/auth/login" style={{ textDecoration: 'none' }}>
-            <motion.button
-              whileHover={{ color: C.t1 }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: C.t2,
-                fontSize: 13,
-                cursor: 'pointer',
-                fontFamily: F.body,
-                padding: '6px 12px',
-              }}
+        <nav aria-label="Primary navigation" className="flex items-center gap-2 sm:gap-4">
+          <Link
+            to="/dashboard"
+            className="text-[13px] font-medium text-text-secondary transition-[color] duration-[120ms] hover:text-text-primary"
+          >
+            Challenges
+          </Link>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-subtle text-text-secondary transition-[color,background-color] duration-[120ms] hover:text-text-primary"
+          >
+            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
+
+          {!isSignedIn && (
+            <Link
+              to="/auth/login"
+              className="hidden text-[13px] font-medium text-text-secondary transition-[color] duration-[120ms] hover:text-text-primary sm:inline"
             >
               Sign in
-            </motion.button>
+            </Link>
+          )}
+
+          <Link
+            to={isSignedIn ? '/dashboard' : '/auth/register'}
+            className="inline-flex h-8 items-center rounded-md border border-brand bg-brand px-3.5 text-[13px] font-semibold text-brand-on transition-[background-color,border-color] duration-[120ms] hover:bg-brand-hover hover:border-brand-hover"
+          >
+            Start practising
           </Link>
-          <Link to="/auth/register" style={{ textDecoration: 'none' }}>
-            <motion.button
-              whileHover={{
-                boxShadow: `0 0 24px ${C.pGlow}`,
-                background: '#6668f8',
-              }}
-              whileTap={{ scale: 0.97 }}
-              style={{
-                background: C.primary,
-                border: 'none',
-                color: '#fff',
-                fontSize: 13,
-                fontWeight: 500,
-                cursor: 'pointer',
-                padding: '7px 18px',
-                borderRadius: 7,
-                fontFamily: F.body,
-                transition: 'background 0.2s',
-              }}
-            >
-              Launch &rarr;
-            </motion.button>
-          </Link>
-        </Show>
-        <Show when="signed-in">
-          <Link to="/dashboard" style={{ textDecoration: 'none' }}>
-            <motion.button
-              whileHover={{ boxShadow: `0 0 24px ${C.pGlow}` }}
-              style={{
-                background: C.primary,
-                border: 'none',
-                color: '#fff',
-                fontSize: 13,
-                fontWeight: 500,
-                cursor: 'pointer',
-                padding: '7px 18px',
-                borderRadius: 7,
-                fontFamily: F.body,
-              }}
-            >
-              Mission Control &rarr;
-            </motion.button>
-          </Link>
-        </Show>
+        </nav>
       </div>
-    </nav>
+    </header>
   )
 }
