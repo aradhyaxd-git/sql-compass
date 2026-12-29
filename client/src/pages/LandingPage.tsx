@@ -1,10 +1,9 @@
 import { useState, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   motion,
   AnimatePresence,
   useScroll,
-  useTransform,
   useSpring,
 } from 'framer-motion'
 import {
@@ -12,12 +11,13 @@ import {
   Sun,
   Moon,
   Command,
-  CornerDownLeft,
   CheckCircle2,
   AlertCircle,
   Copy,
   Check,
   Terminal,
+  Plus,
+  Minus,
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { useAuth } from '@/context/AuthContext'
@@ -30,19 +30,12 @@ import { cn } from '@/lib/cn'
 const SPRING = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 }
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
-const HERO_PRESETS = [
-  {
-    label: 'Avg salary',
-    sql: 'SELECT department, ROUND(AVG(salary), 2) FROM employees GROUP BY department HAVING AVG(salary) > 65000;',
-  },
-  {
-    label: 'No orders',
-    sql: 'SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL;',
-  },
-  {
-    label: '2nd highest',
-    sql: 'SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees);',
-  },
+const STACK_ITEMS = [
+  'PostgreSQL 16',
+  'Claude Code (MCP)',
+  'Cursor',
+  'CodeMirror 6',
+  'LangGraph',
 ]
 
 const JUDGE_STATES = [
@@ -100,8 +93,8 @@ const AGENT_STEPS = [
   { node: 'judge', action: 'Compare output against reference', out: 'verdict: wrong_filter' },
   { node: 'classify_error', action: 'Identify mistake class', out: 'aggregate_in_where' },
   { node: 'pick_level', action: 'Select hint depth', out: 'level: 1 of 3' },
-  { node: 'generate_hint', action: 'Draft focused nudge', out: 'no reference SQL included' },
-  { node: 'leak_guard', action: 'Verify zero answer leak', out: 'passed · ready' },
+  { node: 'generate_hint', action: 'Draft focused nudge', out: 'no reference SQL' },
+  { node: 'leak_guard', action: 'Block answer leaks', out: 'passed' },
 ]
 
 const HINT_LEVELS = [
@@ -167,6 +160,29 @@ const PROBLEMS = [
   { id: '012', title: 'Monthly Revenue Trend', topic: 'EXTRACT', difficulty: 'hard' as const },
 ]
 
+const FAQS = [
+  {
+    q: 'Does it run real PostgreSQL?',
+    a: 'Yes. Queries execute in an isolated PostgreSQL 16 sandbox with a 5-second timeout, 500-row cap, and a 2 MB response budget.',
+  },
+  {
+    q: 'Do hints give away the answer?',
+    a: 'No. The LangGraph tutor classifies your error first, steps through levels 1 to 3, and passes every draft through a leak guard before showing it.',
+  },
+  {
+    q: 'Can I connect SQL Compass to Claude Code or Cursor?',
+    a: 'Yes. The built-in MCP server exposes 5 tools so your editor can list challenges, inspect schemas, run queries, evaluate solutions, and request hints.',
+  },
+  {
+    q: 'Are write queries safe to practice?',
+    a: 'Write exercises run inside ephemeral transactions that roll back cleanly, keeping the shared sandbox dataset intact.',
+  },
+  {
+    q: 'Do I need to install PostgreSQL locally?',
+    a: 'No local database setup is required. Open a challenge in your browser and start writing SQL immediately.',
+  },
+]
+
 function SpotlightCard({
   children,
   className,
@@ -211,17 +227,16 @@ function SpotlightCard({
 export default function Landing() {
   const { theme, toggleTheme } = useTheme()
   const { isSignedIn } = useAuth()
-  const navigate = useNavigate()
   const isDark = theme === 'dark'
 
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [promptIdx, setPromptIdx] = useState(0)
   const [judgeIdx, setJudgeIdx] = useState(1)
   const [stepIdx, setStepIdx] = useState(4)
   const [hintIdx, setHintIdx] = useState(0)
   const [planIdx, setPlanIdx] = useState(1)
   const [copiedMcp, setCopiedMcp] = useState(false)
   const [filter, setFilter] = useState<'all' | 'easy' | 'medium' | 'hard'>('all')
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [logoHover, setLogoHover] = useState(false)
 
   const currentJudge = JUDGE_STATES[judgeIdx]
@@ -229,20 +244,6 @@ export default function Landing() {
 
   const { scrollYProgress } = useScroll()
   const navProgress = useSpring(scrollYProgress, { stiffness: 280, damping: 32, restDelta: 0.001 })
-
-  const stageRef = useRef<HTMLDivElement>(null)
-  const { scrollYProgress: stageProgress } = useScroll({
-    target: stageRef,
-    offset: ['start end', 'center center'],
-  })
-  const stageScale = useSpring(useTransform(stageProgress, [0, 1], [0.96, 1]), {
-    stiffness: 220,
-    damping: 30,
-  })
-  const stageY = useSpring(useTransform(stageProgress, [0, 1], [20, 0]), {
-    stiffness: 220,
-    damping: 30,
-  })
 
   const filteredProblems = PROBLEMS.filter((p) => filter === 'all' || p.difficulty === filter)
 
@@ -256,9 +257,9 @@ export default function Landing() {
     <div className="min-h-[100dvh] bg-canvas text-text-primary transition-colors duration-200">
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
-      {/* Crisp minimal header */}
-      <header className="sticky top-0 z-40 border-b border-border bg-canvas/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-3 px-5">
+      {/* Minimal sticky navbar */}
+      <header className="sticky top-0 z-40 border-b border-border bg-canvas/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1160px] items-center justify-between gap-3 px-5">
           <Link
             to="/"
             onMouseEnter={() => setLogoHover(true)}
@@ -282,6 +283,9 @@ export default function Landing() {
             <a href="#mcp" className="transition-colors hover:text-text-primary">
               MCP
             </a>
+            <a href="#faq" className="transition-colors hover:text-text-primary">
+              FAQ
+            </a>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -297,7 +301,7 @@ export default function Landing() {
             </motion.button>
             <motion.button
               type="button"
-              whileTap={{ scale: 0.9, rotate: 18 }}
+              whileTap={{ scale: 0.9 }}
               onClick={toggleTheme}
               aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-card text-text-secondary transition-colors hover:text-text-primary"
@@ -322,42 +326,14 @@ export default function Landing() {
       </header>
 
       <main>
-        {/* 1. HERO: Straight upright type, black canvas contrast, copper accent, live Query X-ray */}
-        <section className="relative overflow-hidden px-5 pt-12 pb-16 sm:pt-16 sm:pb-20">
-          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-            <Antigravity
-              lightMode={!isDark}
-              colors={
-                isDark
-                  ? ['#E07A5F', '#FFFFFF', '#737373']
-                  : ['#C2613F', '#141413', '#8C8881']
-              }
-              colorMode="flow"
-              count={850}
-              magnetRadius={16}
-              ringRadius={15}
-              particleSize={0.95}
-              ambient={0.14}
-              opacity={isDark ? 0.52 : 0.36}
-              autoAnimate={true}
-              interactive={true}
-              clickRipple={true}
-              intro={true}
-            />
-            <div
-              className="absolute inset-x-0 bottom-0 h-48"
-              style={{
-                background: 'linear-gradient(to top, var(--bg-canvas), transparent)',
-              }}
-            />
-          </div>
-
-          <div className="relative z-10 mx-auto max-w-[1160px] text-center">
+        {/* 1. CLEAN, UNCLUTTERED HERO — product front & center */}
+        <section className="px-5 pt-14 pb-16 sm:pt-20 sm:pb-20">
+          <div className="mx-auto max-w-[1160px] text-center">
             <motion.h1
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: EASE_OUT }}
-              className="mx-auto max-w-[18ch] font-display text-[clamp(2.5rem,5.4vw,4.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-text-primary"
+              transition={{ duration: 0.36, ease: EASE_OUT }}
+              className="mx-auto max-w-[18ch] font-display text-[clamp(2.5rem,5.2vw,4.1rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-text-primary"
             >
               See every clause run.
             </motion.h1>
@@ -365,91 +341,76 @@ export default function Landing() {
             <motion.p
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.38, delay: 0.06, ease: EASE_OUT }}
-              className="mx-auto mt-4 max-w-[54ch] text-[16px] text-text-secondary"
+              transition={{ duration: 0.34, delay: 0.06, ease: EASE_OUT }}
+              className="mx-auto mt-4 max-w-[50ch] text-[16px] text-text-secondary"
             >
-              Real PostgreSQL 16 sandbox, EXPLAIN plans, and hints that never spoil the answer.
+              Practice PostgreSQL 16 in your browser with live EXPLAIN plans and hints that never spoil the answer.
             </motion.p>
 
-            {/* Claude Code command bar */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.12, ease: EASE_OUT }}
-              className="mx-auto mt-7 max-w-3xl overflow-hidden rounded-xl border border-border-strong bg-card/95 p-1.5 text-left shadow-[var(--xi-shadow-panel)] backdrop-blur-md"
+              transition={{ duration: 0.32, delay: 0.1, ease: EASE_OUT }}
+              className="mt-7 flex flex-wrap items-center justify-center gap-3"
             >
-              <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-2">
-                <div className="flex items-center gap-1 overflow-x-auto">
-                  {HERO_PRESETS.map((preset, i) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => setPromptIdx(i)}
-                      className={cn(
-                        'relative cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 font-mono text-xs transition-colors',
-                        promptIdx === i
-                          ? 'text-brand'
-                          : 'text-text-secondary hover:text-text-primary'
-                      )}
-                    >
-                      {promptIdx === i && (
-                        <motion.span
-                          layoutId="hero-preset-tab"
-                          transition={SPRING}
-                          className="absolute inset-0 rounded-md border border-brand-border bg-brand-muted"
-                        />
-                      )}
-                      <span className="relative z-10">{preset.label}</span>
-                    </button>
-                  ))}
-                </div>
-                <span className="hidden shrink-0 font-mono text-xs text-text-muted sm:inline">
-                  PostgreSQL 16
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-input px-3.5 py-2.5">
-                <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-text-primary">
-                  <span className="mr-2 select-none text-brand">&gt;</span>
-                  {HERO_PRESETS[promptIdx].sql}
-                </code>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => navigate('/dashboard')}
-                  className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-brand px-3 font-mono text-xs font-semibold text-brand-on transition-colors hover:bg-brand-hover"
+              <motion.div whileTap={{ scale: 0.96 }}>
+                <Link
+                  to={isSignedIn ? '/dashboard' : '/auth/register'}
+                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-6 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
                 >
-                  <span>Run</span>
-                  <CornerDownLeft size={12} />
-                </motion.button>
-              </div>
+                  <span>Start practising</span>
+                  <ArrowRight size={15} />
+                </Link>
+              </motion.div>
+              <motion.div whileTap={{ scale: 0.96 }}>
+                <Link
+                  to="/xray"
+                  className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-card px-5 text-sm font-medium text-text-primary transition-colors hover:bg-subtle"
+                >
+                  Open Query X-ray
+                </Link>
+              </motion.div>
             </motion.div>
 
-            {/* Elevated live Query X-ray workbench */}
-            <div ref={stageRef} className="mt-8">
-              <motion.div
-                style={{ scale: stageScale, y: stageY }}
-                className="rounded-xl border border-border-strong bg-card/85 p-1.5 text-left shadow-[var(--xi-shadow-panel)]"
-              >
-                <QueryXRay />
-              </motion.div>
+            {/* Product centerpiece — zero background clutter */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.16, ease: EASE_OUT }}
+              className="mt-12 rounded-xl border border-border-strong bg-card p-1.5 text-left shadow-[var(--xi-shadow-panel)]"
+            >
+              <QueryXRay />
+            </motion.div>
+          </div>
+        </section>
+
+        {/* 2. REAL STACK / COMPATIBILITY STRIP (no fake customer logos) */}
+        <section aria-label="Built with" className="border-y border-border bg-card/40">
+          <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-center gap-x-10 gap-y-4 px-5 py-6 sm:justify-between">
+            <span className="text-xs font-medium text-text-muted">Built for &amp; compatible with</span>
+            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 font-mono text-sm font-medium text-text-secondary">
+              {STACK_ITEMS.map((item) => (
+                <span key={item} className="transition-colors hover:text-text-primary">
+                  {item}
+                </span>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* 2. DETAILED BENTO GRID — real backend execution, agent trace, cost, MCP */}
-        <section className="mx-auto max-w-[1160px] border-t border-border px-5 py-16">
+        {/* 3. BENTO GRID — real backend product capabilities */}
+        <section className="mx-auto max-w-[1160px] px-5 py-20">
           <div className="mb-8">
             <h2 className="font-display text-[clamp(1.6rem,2.8vw,2.2rem)] font-semibold tracking-[-0.02em] text-text-primary">
               Inside every run
             </h2>
             <p className="mt-1.5 text-[15px] text-text-secondary">
-              Click any state below to inspect what the judge, hint graph, planner, and MCP server actually do.
+              Click any state below to inspect what the judge, planner, hint graph, and MCP server actually do.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* A: Judge diff with real row comparison */}
+            {/* A: Judge diff */}
             <SpotlightCard className="lg:col-span-7">
               <div className="flex h-full flex-col justify-between gap-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -533,7 +494,7 @@ export default function Landing() {
               </div>
             </SpotlightCard>
 
-            {/* B: EXPLAIN plan cost metrics */}
+            {/* B: EXPLAIN plan cost */}
             <SpotlightCard className="lg:col-span-5">
               <div className="flex h-full flex-col justify-between gap-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -619,7 +580,7 @@ export default function Landing() {
               </div>
             </SpotlightCard>
 
-            {/* C: Agent Hint Process Trace */}
+            {/* C: Hint agent process trace */}
             <SpotlightCard className="lg:col-span-7">
               <div className="flex h-full flex-col justify-between gap-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -629,7 +590,7 @@ export default function Landing() {
                   <span className="font-mono text-xs text-text-muted">hintGraph.ts</span>
                 </div>
 
-                <div className="overflow-hidden rounded-lg border border-border bg-input divide-y divide-border-subtle">
+                <div className="divide-y divide-border-subtle overflow-hidden rounded-lg border border-border bg-input">
                   {AGENT_STEPS.map((s, i) => {
                     const active = i === stepIdx
                     return (
@@ -683,7 +644,7 @@ export default function Landing() {
               </div>
             </SpotlightCard>
 
-            {/* D: MCP Server for Claude Code */}
+            {/* D: MCP server */}
             <SpotlightCard className="lg:col-span-5">
               <div id="mcp" className="flex h-full flex-col justify-between gap-4">
                 <div className="flex items-center justify-between gap-2">
@@ -730,8 +691,8 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* 3. Problem Table (LeetCode style, 39 seeded challenges) */}
-        <section id="problems" className="mx-auto max-w-[1160px] border-t border-border px-5 py-16">
+        {/* 4. PROBLEM BANK */}
+        <section id="problems" className="mx-auto max-w-[1160px] border-t border-border px-5 py-20">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="font-display text-[clamp(1.6rem,2.8vw,2.2rem)] font-semibold tracking-[-0.02em] text-text-primary">
@@ -831,8 +792,113 @@ export default function Landing() {
             </div>
           </div>
         </section>
+
+        {/* 5. FAQ */}
+        <section id="faq" className="mx-auto max-w-[1160px] border-t border-border px-5 py-20">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <h2 className="font-display text-[clamp(1.6rem,2.6vw,2.1rem)] font-semibold tracking-[-0.02em] text-text-primary">
+                Questions
+              </h2>
+              <p className="mt-1.5 text-[15px] text-text-secondary">
+                How the sandbox, tutor, and MCP tools work.
+              </p>
+            </div>
+
+            <div className="divide-y divide-border overflow-hidden rounded-xl border border-border-strong bg-card lg:col-span-8">
+              {FAQS.map((item, i) => {
+                const open = openFaq === i
+                return (
+                  <div key={item.q}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(open ? null : i)}
+                      aria-expanded={open}
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-subtle/50"
+                    >
+                      <span className="text-[15px] font-medium text-text-primary">{item.q}</span>
+                      <span className="shrink-0 text-text-muted">
+                        {open ? <Minus size={16} /> : <Plus size={16} />}
+                      </span>
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {open && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2, ease: EASE_OUT }}
+                          className="overflow-hidden"
+                        >
+                          <p className="px-5 pb-4 text-sm leading-relaxed text-text-secondary">
+                            {item.a}
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 6. CALM CLOSING BAND with Antigravity particle field */}
+        <section className="mx-auto max-w-[1160px] px-5 pb-20">
+          <div className="relative overflow-hidden rounded-2xl border border-border-strong bg-card px-6 py-20 text-center">
+            <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+              <Antigravity
+                lightMode={!isDark}
+                colors={
+                  isDark
+                    ? ['#E07A5F', '#FFFFFF', '#737373']
+                    : ['#C2613F', '#141413', '#8C8881']
+                }
+                colorMode="flow"
+                count={700}
+                magnetRadius={15}
+                ringRadius={14}
+                particleSize={0.9}
+                ambient={0.1}
+                opacity={isDark ? 0.45 : 0.3}
+                autoAnimate={true}
+                interactive={true}
+                clickRipple={true}
+                intro={false}
+              />
+            </div>
+            <div className="relative z-10">
+              <h2 className="font-display text-[clamp(1.8rem,3.4vw,2.6rem)] font-semibold tracking-[-0.025em] text-text-primary">
+                Ready to write real SQL?
+              </h2>
+              <p className="mx-auto mt-3 max-w-[44ch] text-[15px] text-text-secondary">
+                No local database setup required. Open a challenge and run your first query.
+              </p>
+              <div className="mt-7 flex flex-wrap justify-center gap-3">
+                <motion.div whileTap={{ scale: 0.96 }}>
+                  <Link
+                    to={isSignedIn ? '/dashboard' : '/auth/register'}
+                    className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-6 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
+                  >
+                    <span>Start practising</span>
+                    <ArrowRight size={15} />
+                  </Link>
+                </motion.div>
+                <motion.div whileTap={{ scale: 0.96 }}>
+                  <Link
+                    to="/dashboard"
+                    className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-elevated px-5 text-sm font-medium text-text-primary transition-colors hover:bg-subtle"
+                  >
+                    Browse 39 challenges
+                  </Link>
+                </motion.div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
+      {/* Footer */}
       <footer className="border-t border-border bg-canvas">
         <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-4 px-5 py-7 text-[13px] text-text-secondary">
           <div className="inline-flex items-center gap-2 font-medium text-text-primary">
