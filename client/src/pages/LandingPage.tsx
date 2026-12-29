@@ -194,12 +194,8 @@ function SpotlightCard({
   const [spot, setSpot] = useState({ x: 0, y: 0, on: false })
 
   return (
-    <motion.div
+    <div
       ref={ref}
-      initial={{ opacity: 0, y: 10 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 'some' }}
-      transition={{ duration: 0.28, ease: EASE_OUT }}
       onMouseMove={(e) => {
         const rect = ref.current?.getBoundingClientRect()
         if (!rect) return
@@ -207,7 +203,7 @@ function SpotlightCard({
       }}
       onMouseLeave={() => setSpot((s) => ({ ...s, on: false }))}
       className={cn(
-        'relative overflow-hidden rounded-xl border border-border-strong bg-card p-6 shadow-[var(--xi-highlight)] transition-colors hover:border-brand/50',
+        'relative overflow-hidden rounded-2xl border border-border bg-card p-6 transition-colors duration-150 hover:border-border-strong',
         className
       )}
     >
@@ -216,11 +212,11 @@ function SpotlightCard({
         className="pointer-events-none absolute inset-0 transition-opacity duration-200"
         style={{
           opacity: spot.on ? 1 : 0,
-          background: `radial-gradient(280px circle at ${spot.x}px ${spot.y}px, var(--brand-light), transparent 72%)`,
+          background: `radial-gradient(320px circle at ${spot.x}px ${spot.y}px, var(--brand-light), transparent 72%)`,
         }}
       />
       <div className="relative z-10 h-full">{children}</div>
-    </motion.div>
+    </div>
   )
 }
 
@@ -311,7 +307,7 @@ export default function Landing() {
             <motion.div whileTap={{ scale: 0.96 }}>
               <Link
                 to={isSignedIn ? '/dashboard' : '/auth/register'}
-                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md bg-brand px-3.5 text-[13px] font-semibold text-brand-on transition-colors hover:bg-brand-hover"
+                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md bg-cta px-3.5 text-[13px] font-semibold text-cta-fg transition-colors hover:bg-cta-hover"
               >
                 Start practising
               </Link>
@@ -326,30 +322,30 @@ export default function Landing() {
       </header>
 
       <main>
-        {/* 1. HERO — Antigravity ring framed strictly behind headline, fading cleanly above the product */}
-        <section className="relative overflow-hidden px-5 pt-14 pb-16 sm:pt-20 sm:pb-20">
+        {/* 1. HERO — Seamless full-bleed Antigravity atmosphere with soft radial vignette */}
+        <section className="relative overflow-hidden px-5 pt-16 pb-20 sm:pt-24 sm:pb-24">
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[440px]"
+            className="pointer-events-none absolute inset-0"
             aria-hidden="true"
             style={{
-              maskImage: 'linear-gradient(to bottom, black 45%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, black 45%, transparent 100%)',
+              maskImage: 'radial-gradient(ellipse 92% 72% at 50% 24%, black 22%, transparent 82%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 92% 72% at 50% 24%, black 22%, transparent 82%)',
             }}
           >
             <Antigravity
               lightMode={!isDark}
               colors={
                 isDark
-                  ? ['#E07A5F', '#FFFFFF', '#737373']
-                  : ['#C2613F', '#141413', '#8C8881']
+                  ? ['#E07A5F', '#FFFFFF', '#525252']
+                  : ['#C2613F', '#141413', '#9A968E']
               }
               colorMode="flow"
-              count={720}
-              magnetRadius={15}
-              ringRadius={14}
-              particleSize={0.9}
-              ambient={0.08}
-              opacity={isDark ? 0.42 : 0.28}
+              count={900}
+              magnetRadius={19}
+              ringRadius={17}
+              particleSize={0.95}
+              ambient={0.14}
+              opacity={isDark ? 0.52 : 0.34}
               autoAnimate={true}
               interactive={true}
               clickRipple={true}
@@ -359,54 +355,53 @@ export default function Landing() {
 
           <div className="relative z-10 mx-auto max-w-[1160px] text-center">
             <motion.h1
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.36, ease: EASE_OUT }}
-              className="mx-auto max-w-[18ch] font-display text-[clamp(2.5rem,5.2vw,4.1rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-text-primary"
+              initial={{ opacity: 0, transform: 'translateY(14px)' }}
+              animate={{ opacity: 1, transform: 'translateY(0px)' }}
+              transition={{ duration: 0.44, ease: EASE_OUT }}
+              className="mx-auto max-w-[16ch] font-serif text-[clamp(3rem,6vw,4.75rem)] leading-[1.03] font-normal tracking-[-0.025em] text-text-primary"
             >
               See every clause run.
             </motion.h1>
 
             <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.34, delay: 0.06, ease: EASE_OUT }}
-              className="mx-auto mt-4 max-w-[50ch] text-[16px] text-text-secondary"
+              initial={{ opacity: 0, transform: 'translateY(10px)' }}
+              animate={{ opacity: 1, transform: 'translateY(0px)' }}
+              transition={{ duration: 0.38, delay: 0.06, ease: EASE_OUT }}
+              className="mx-auto mt-5 max-w-[52ch] text-[17px] leading-[1.6] text-text-secondary"
             >
               Practice PostgreSQL 16 in your browser with live EXPLAIN plans and hints that never spoil the answer.
             </motion.p>
 
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.32, delay: 0.1, ease: EASE_OUT }}
-              className="mt-7 flex flex-wrap items-center justify-center gap-3"
+              initial={{ opacity: 0, transform: 'translateY(8px)' }}
+              animate={{ opacity: 1, transform: 'translateY(0px)' }}
+              transition={{ duration: 0.34, delay: 0.11, ease: EASE_OUT }}
+              className="mt-8 flex flex-wrap items-center justify-center gap-3"
             >
-              <motion.div whileTap={{ scale: 0.96 }}>
-                <Link
-                  to={isSignedIn ? '/dashboard' : '/auth/register'}
-                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-6 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
-                >
-                  <span>Start practising</span>
-                  <ArrowRight size={15} />
-                </Link>
-              </motion.div>
-              <motion.div whileTap={{ scale: 0.96 }}>
-                <Link
-                  to="/xray"
-                  className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-card px-5 text-sm font-medium text-text-primary transition-colors hover:bg-subtle"
-                >
-                  Open Query X-ray
-                </Link>
-              </motion.div>
+              <Link
+                to={isSignedIn ? '/dashboard' : '/auth/register'}
+                className="group inline-flex h-11 items-center gap-2 rounded-lg bg-cta px-6 text-sm font-semibold text-cta-fg transition-colors hover:bg-cta-hover active:scale-[0.97]"
+              >
+                <span>Start practising</span>
+                <ArrowRight
+                  size={15}
+                  className="transition-transform duration-150 group-hover:translate-x-0.5"
+                />
+              </Link>
+              <Link
+                to="/xray"
+                className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-canvas/80 px-5 text-sm font-medium text-text-primary backdrop-blur-sm transition-colors hover:bg-subtle active:scale-[0.97]"
+              >
+                Open Query X-ray
+              </Link>
             </motion.div>
 
-            {/* Product centerpiece — zero background clutter */}
+            {/* Product centerpiece — single elevation layer, zero nested frame */}
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.42, delay: 0.16, ease: EASE_OUT }}
-              className="mt-12 rounded-xl border border-border-strong bg-card p-1.5 text-left shadow-[var(--xi-shadow-panel)]"
+              initial={{ opacity: 0, transform: 'translateY(18px)' }}
+              animate={{ opacity: 1, transform: 'translateY(0px)' }}
+              transition={{ duration: 0.48, delay: 0.18, ease: EASE_OUT }}
+              className="mt-14 text-left"
             >
               <QueryXRay />
             </motion.div>
@@ -904,23 +899,22 @@ export default function Landing() {
                 No local database setup required. Open a challenge and run your first query.
               </p>
               <div className="mt-7 flex flex-wrap justify-center gap-3">
-                <motion.div whileTap={{ scale: 0.96 }}>
-                  <Link
-                    to={isSignedIn ? '/dashboard' : '/auth/register'}
-                    className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-6 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
-                  >
-                    <span>Start practising</span>
-                    <ArrowRight size={15} />
-                  </Link>
-                </motion.div>
-                <motion.div whileTap={{ scale: 0.96 }}>
-                  <Link
-                    to="/dashboard"
-                    className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-elevated px-5 text-sm font-medium text-text-primary transition-colors hover:bg-subtle"
-                  >
-                    Browse 39 challenges
-                  </Link>
-                </motion.div>
+                <Link
+                  to={isSignedIn ? '/dashboard' : '/auth/register'}
+                  className="group inline-flex h-11 items-center gap-2 rounded-lg bg-cta px-6 text-sm font-semibold text-cta-fg transition-colors hover:bg-cta-hover active:scale-[0.97]"
+                >
+                  <span>Start practising</span>
+                  <ArrowRight
+                    size={15}
+                    className="transition-transform duration-150 group-hover:translate-x-0.5"
+                  />
+                </Link>
+                <Link
+                  to="/dashboard"
+                  className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-canvas/80 px-5 text-sm font-medium text-text-primary backdrop-blur-sm transition-colors hover:bg-subtle active:scale-[0.97]"
+                >
+                  Browse 39 challenges
+                </Link>
               </div>
             </div>
           </div>
