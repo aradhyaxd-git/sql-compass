@@ -129,11 +129,11 @@ const PLAN_MODES = [
 ]
 
 const MCP_TOOLS = [
-  { name: 'list_challenges', role: 'Filter 39 problems by difficulty or topic' },
-  { name: 'get_schema', role: 'Read tables, column types, and sample rows' },
-  { name: 'run_sandbox_query', role: 'Execute SQL in isolated PostgreSQL' },
-  { name: 'evaluate_submission', role: 'Judge query against hidden reference' },
-  { name: 'request_guidance', role: 'Get leak-guarded hints (levels 1-3)' },
+  { name: 'list_challenges', role: 'List & filter 39 problems' },
+  { name: 'get_schema', role: 'Tables, types & sample rows' },
+  { name: 'run_sandbox_query', role: 'Run SQL in PostgreSQL 16' },
+  { name: 'evaluate_submission', role: 'Judge vs hidden reference' },
+  { name: 'request_guidance', role: 'Leak-guarded hints (1-3)' },
 ]
 
 const MCP_CONFIG = `{
@@ -196,10 +196,10 @@ function SpotlightCard({
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.34, ease: EASE_OUT }}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{ duration: 0.28, ease: EASE_OUT }}
       onMouseMove={(e) => {
         const rect = ref.current?.getBoundingClientRect()
         if (!rect) return
