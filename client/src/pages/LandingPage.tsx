@@ -234,12 +234,6 @@ export default function Landing() {
             <Link to="/xray" className="transition-colors hover:text-text-primary">
               Query X-ray
             </Link>
-            <a href="#features" className="transition-colors hover:text-text-primary">
-              How it works
-            </a>
-            <a href="#problems" className="transition-colors hover:text-text-primary">
-              Problems
-            </a>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -300,8 +294,8 @@ export default function Landing() {
               lightMode={!isDark}
               colors={
                 isDark
-                  ? ['#0b0d10', '#0f766e', '#2dd4bf', '#e2e8f0']
-                  : ['#ffffff', '#ccfbf1', '#2dd4bf', '#0f766e']
+                  ? ['#0b0d10', '#0055cc', '#579dff', '#e2e8f0']
+                  : ['#ffffff', '#e9f2ff', '#579dff', '#0c66e4']
               }
               shape="horizon"
               characters=" .:+xX0"
@@ -499,8 +493,8 @@ export default function Landing() {
                 aria-hidden="true"
                 style={{
                   background: isDark
-                    ? 'radial-gradient(ellipse 90% 80% at 50% 110%, rgba(45, 212, 191, 0.2), transparent 72%)'
-                    : 'radial-gradient(ellipse 90% 80% at 50% 110%, rgba(15, 118, 110, 0.14), transparent 72%)',
+                    ? 'radial-gradient(ellipse 90% 80% at 50% 110%, rgba(87, 157, 255, 0.22), transparent 72%)'
+                    : 'radial-gradient(ellipse 90% 80% at 50% 110%, rgba(12, 102, 228, 0.14), transparent 72%)',
                 }}
               />
               <div className="relative z-10 flex items-center justify-between text-xs text-text-muted">
@@ -743,8 +737,8 @@ export default function Landing() {
                 lightMode={!isDark}
                 colors={
                   isDark
-                    ? ['#12151b', '#0f766e', '#2dd4bf', '#99f6e4']
-                    : ['#f6f7f9', '#ccfbf1', '#2dd4bf', '#0f766e']
+                    ? ['#12151b', '#0055cc', '#579dff', '#cce0ff']
+                    : ['#f6f7f9', '#e9f2ff', '#579dff', '#0c66e4']
                 }
                 shape="rise"
                 characters=" .:+xX"
@@ -761,6 +755,9 @@ export default function Landing() {
               />
             </div>
             <div className="relative z-10">
+              <div className="mx-auto mb-5 flex w-fit items-center justify-center rounded-2xl border border-brand-border bg-brand-muted p-3">
+                <Needle state="correct" size={36} />
+              </div>
               <h2 className="font-serif text-[clamp(2.1rem,4vw,3.3rem)] leading-[1.06] font-normal tracking-[-0.025em] text-text-primary">
                 Open the editor and write SQL.
               </h2>

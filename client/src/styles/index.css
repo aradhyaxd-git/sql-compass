@@ -22,31 +22,31 @@
   --border-subtle: rgba(15, 20, 25, 0.06);
   --border-default: rgba(15, 20, 25, 0.1);
   --border-strong: rgba(15, 20, 25, 0.16);
-  --border-active: #0F766E;
+  --border-active: #0C66E4;
 
   --text-primary: #0F1419;
   --text-secondary: #4A5464;
   --text-muted: #5B6472;
   --text-subtle: #6E7785;
 
-  --cta-bg: #0F1419;
-  --cta-hover: #252C36;
+  --cta-bg: #0C66E4;
+  --cta-hover: #0055CC;
   --cta-fg: #FFFFFF;
 
-  --brand-primary: #0F766E;
-  --brand-hover: #0D5E58;
+  --brand-primary: #0C66E4;
+  --brand-hover: #0055CC;
   --brand-on-primary: #FFFFFF;
-  --brand-light: rgba(15, 118, 110, 0.1);
-  --brand-muted: rgba(15, 118, 110, 0.08);
-  --brand-border: rgba(15, 118, 110, 0.25);
+  --brand-light: rgba(12, 102, 228, 0.1);
+  --brand-muted: rgba(12, 102, 228, 0.08);
+  --brand-border: rgba(12, 102, 228, 0.28);
 
-  --status-online: #0F766E;
-  --status-online-bg: rgba(15, 118, 110, 0.1);
-  --status-success: #0F766E;
+  --status-online: #1F845A;
+  --status-online-bg: rgba(31, 132, 90, 0.1);
+  --status-success: #1F845A;
   --status-warning: #B45309;
   --status-warning-bg: rgba(180, 83, 9, 0.1);
-  --status-danger: #BE123C;
-  --status-danger-bg: rgba(190, 18, 60, 0.09);
+  --status-danger: #C9372C;
+  --status-danger-bg: rgba(201, 55, 44, 0.09);
   --status-xp: #B45309;
   --status-xp-bg: rgba(180, 83, 9, 0.1);
 
@@ -57,14 +57,14 @@
   --xi-text: #0F1419;
   --xi-secondary: #4A5464;
   --xi-muted: #5B6472;
-  --xi-accent: #0F766E;
-  --xi-accent-soft: rgba(15, 118, 110, 0.1);
-  --xi-kw: #0F766E;
+  --xi-accent: #0C66E4;
+  --xi-accent-soft: rgba(12, 102, 228, 0.09);
+  --xi-kw: #0C66E4;
   --xi-fn: #B45309;
-  --xi-str: #15803D;
-  --xi-num: #BE123C;
-  --xi-error: #BE123C;
-  --xi-error-soft: rgba(190, 18, 60, 0.09);
+  --xi-str: #1F845A;
+  --xi-num: #C9372C;
+  --xi-error: #C9372C;
+  --xi-error-soft: rgba(201, 55, 44, 0.09);
   --xi-rule: rgba(15, 20, 25, 0.1);
   --xi-rule-strong: rgba(15, 20, 25, 0.16);
   --xi-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -91,33 +91,33 @@
   --border-subtle: rgba(255, 255, 255, 0.06);
   --border-default: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.18);
-  --border-active: #2DD4BF;
+  --border-active: #579DFF;
 
   --text-primary: #F5F7FA;
   --text-secondary: #A6B0BF;
   --text-muted: #8B95A5;
   --text-subtle: #6B7485;
 
-  --cta-bg: #FFFFFF;
-  --cta-hover: #E5E9F0;
-  --cta-fg: #0B0D10;
+  --cta-bg: #579DFF;
+  --cta-hover: #85B8FF;
+  --cta-fg: #091E42;
 
-  --brand-primary: #2DD4BF;
-  --brand-hover: #5EEAD4;
-  --brand-on-primary: #042F2E;
-  --brand-light: rgba(45, 212, 191, 0.13);
-  --brand-muted: rgba(45, 212, 191, 0.1);
-  --brand-border: rgba(45, 212, 191, 0.3);
+  --brand-primary: #579DFF;
+  --brand-hover: #85B8FF;
+  --brand-on-primary: #091E42;
+  --brand-light: rgba(87, 157, 255, 0.14);
+  --brand-muted: rgba(87, 157, 255, 0.11);
+  --brand-border: rgba(87, 157, 255, 0.32);
 
-  --status-online: #2DD4BF;
-  --status-online-bg: rgba(45, 212, 191, 0.12);
-  --status-success: #2DD4BF;
-  --status-warning: #F59E0B;
-  --status-warning-bg: rgba(245, 158, 11, 0.12);
-  --status-danger: #FB7185;
-  --status-danger-bg: rgba(251, 113, 133, 0.12);
-  --status-xp: #F59E0B;
-  --status-xp-bg: rgba(245, 158, 11, 0.12);
+  --status-online: #4BCE97;
+  --status-online-bg: rgba(75, 206, 151, 0.12);
+  --status-success: #4BCE97;
+  --status-warning: #F5CD47;
+  --status-warning-bg: rgba(245, 205, 71, 0.12);
+  --status-danger: #F87168;
+  --status-danger-bg: rgba(248, 113, 104, 0.12);
+  --status-xp: #F5CD47;
+  --status-xp-bg: rgba(245, 205, 71, 0.12);
 
   --xi-canvas: #0B0D10;
   --xi-surface: #12151B;
@@ -126,14 +126,14 @@
   --xi-text: #F5F7FA;
   --xi-secondary: #A6B0BF;
   --xi-muted: #8B95A5;
-  --xi-accent: #2DD4BF;
-  --xi-accent-soft: rgba(45, 212, 191, 0.13);
-  --xi-kw: #2DD4BF;
-  --xi-fn: #F59E0B;
-  --xi-str: #86EFAC;
-  --xi-num: #FB7185;
-  --xi-error: #FB7185;
-  --xi-error-soft: rgba(251, 113, 133, 0.12);
+  --xi-accent: #579DFF;
+  --xi-accent-soft: rgba(87, 157, 255, 0.14);
+  --xi-kw: #579DFF;
+  --xi-fn: #F5CD47;
+  --xi-str: #4BCE97;
+  --xi-num: #F87168;
+  --xi-error: #F87168;
+  --xi-error-soft: rgba(248, 113, 104, 0.12);
   --xi-rule: rgba(255, 255, 255, 0.1);
   --xi-rule-strong: rgba(255, 255, 255, 0.18);
   --xi-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
