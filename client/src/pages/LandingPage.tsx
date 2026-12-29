@@ -79,22 +79,22 @@ export default function Landing() {
         style={{ paddingTop: scrolled ? '8px' : '14px' }}
       >
         <div
-          className="mx-auto flex max-w-[1060px] items-center justify-between gap-4 rounded-full border border-border-strong bg-card px-5 transition-[height,box-shadow] duration-[180ms]"
+          className="mx-auto flex max-w-[1060px] items-center justify-between gap-2 rounded-full border border-border-strong bg-card px-3.5 transition-[height,box-shadow] duration-[180ms] sm:gap-4 sm:px-5"
           style={{
             height: scrolled ? '48px' : '54px',
             boxShadow: 'var(--xi-highlight), var(--xi-shadow-panel)',
           }}
         >
-          <Link to="/" className="inline-flex items-center gap-2.5 text-[15px] font-medium text-text-primary">
+          <Link to="/" className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-medium text-text-primary">
             <Needle state="idle" size={22} />
             <span>SQL Compass</span>
           </Link>
 
-          <nav aria-label="Primary navigation" className="flex items-center gap-3 sm:gap-5">
-            <Link to="/dashboard" className="text-[13px] text-text-secondary hover:text-text-primary">
+          <nav aria-label="Primary navigation" className="flex shrink-0 items-center gap-2 sm:gap-5">
+            <Link to="/dashboard" className="hidden text-[13px] whitespace-nowrap text-text-secondary hover:text-text-primary sm:inline">
               Challenges
             </Link>
-            <Link to="/xray" className="hidden text-[13px] text-text-secondary hover:text-text-primary sm:inline">
+            <Link to="/xray" className="hidden text-[13px] whitespace-nowrap text-text-secondary hover:text-text-primary sm:inline">
               X-ray
             </Link>
             <button
@@ -108,13 +108,13 @@ export default function Landing() {
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border-strong text-text-secondary hover:text-text-primary"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-strong text-text-secondary hover:text-text-primary"
             >
               {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
             </button>
             <Link
               to={isSignedIn ? '/dashboard' : '/auth/register'}
-              className="inline-flex h-8 items-center rounded-full bg-cta px-4 text-[13px] font-semibold text-cta-fg transition-[background-color] duration-[120ms] hover:bg-cta-hover"
+              className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-cta px-3.5 text-[13px] font-semibold text-cta-fg transition-[background-color] duration-[120ms] hover:bg-cta-hover sm:px-4"
             >
               Start practising
             </Link>
