@@ -1,35 +1,18 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Sun, Moon, Keyboard, LogOut, ChevronDown } from 'lucide-react'
+import { Sun, Moon, Keyboard, LogOut, ChevronDown, Search } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { useAuth } from '@/context/AuthContext'
 import ShortcutsModal from '@/components/ui/ShortcutsModal'
+import CommandPalette from '@/components/ui/CommandPalette'
 import UserAvatar from '@/components/ui/UserAvatar'
 import { isMacPlatform } from '@/utils/platform'
-
-function SandboxStatusDot() {
-  return (
-    <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      <span style={{ position: 'relative', display: 'inline-flex', width: 7, height: 7 }}>
-        <motion.span
-          style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'var(--status-online)', opacity: 0.35 }}
-          animate={{ scale: [1, 2, 1] }}
-          transition={{ duration: 2.5, repeat: Infinity }}
-        />
-        <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--status-online)', position: 'relative' }} />
-      </span>
-      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
-        Live SQL Engine
-      </span>
-    </span>
-  )
-}
 
 export default function Navbar() {
   const { pathname } = useLocation()
   const { theme, toggleTheme } = useTheme()
   const [showShortcuts, setShowShortcuts] = useState(false)
+  const [showPalette, setShowPalette] = useState(false)
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -53,7 +36,7 @@ export default function Navbar() {
 
   const navLinks = [
     { to: '/dashboard', label: 'Challenges' },
-    { to: '/profile', label: 'Activity' },
+    { to: '/profile', label: 'Progress' },
   ]
 
   return (
@@ -116,10 +99,21 @@ export default function Navbar() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div className="hidden sm:flex">
-          <SandboxStatusDot />
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button
+          type="button"
+          onClick={() => setShowPalette(true)}
+          aria-label="Open command palette"
+          className="hidden h-8 cursor-pointer items-center gap-2 rounded-md border border-border bg-subtle px-2.5 text-xs text-text-muted transition-[background-color,color] duration-[120ms] hover:text-text-primary sm:inline-flex"
+        >
+          <Search size={13} />
+          <span>Search…</span>
+          <kbd className="rounded border border-border bg-card px-1 font-mono text-xs text-text-muted">
+            {isMacPlatform() ? '⌘K' : 'Ctrl K'}
+          </kbd>
+        </button>
+
+        <CommandPalette open={showPalette} onOpenChange={setShowPalette} />
 
         <button
           onClick={() => setShowShortcuts(true)}

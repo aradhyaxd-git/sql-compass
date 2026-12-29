@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sparkles, HelpCircle, X, ChevronRight, Zap } from 'lucide-react'
+import { HelpCircle, X, ChevronRight, Zap } from 'lucide-react'
 import type { HintData } from '@/types/query.types'
 
 interface HintPanelProps {
@@ -64,15 +64,15 @@ export default function HintPanel({ hintData, hint, isLoading, onRequest, onClea
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--brand-primary)' }}>
-            <Sparkles size={15} />
+            <HelpCircle size={15} />
             <span style={{
               fontFamily: 'var(--font-display)',
-              fontSize: 12,
-              fontWeight: 700,
+              fontSize: 13,
+              fontWeight: 600,
               color: 'var(--text-primary)',
               letterSpacing: '-0.01em',
             }}>
-              Pedagogical Guidance
+              Hints
             </span>
           </div>
 
@@ -81,10 +81,10 @@ export default function HintPanel({ hintData, hint, isLoading, onRequest, onClea
           {hintData?.fromCache && (
             <span style={{
               fontFamily: 'var(--font-mono)',
-              fontSize: 10,
-              fontWeight: 600,
-              color: 'var(--accent-cyan)',
-              background: 'var(--accent-cyan-light)',
+              fontSize: 12,
+              fontWeight: 500,
+              color: 'var(--brand-primary)',
+              background: 'var(--brand-muted)',
               padding: '2px 6px',
               borderRadius: 4,
             }}>

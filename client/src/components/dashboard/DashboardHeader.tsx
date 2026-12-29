@@ -1,5 +1,5 @@
 import React from 'react'
-import { Sparkles, CheckCircle2, Award } from 'lucide-react'
+import { CheckCircle2, Award } from 'lucide-react'
 
 interface DashboardHeaderProps {
   firstName?: string
@@ -28,37 +28,18 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       }}
     >
       <div>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '3px 8px',
-            borderRadius: 4,
-            background: 'var(--brand-muted)',
-            border: '1px solid var(--brand-border)',
-            color: 'var(--brand-primary)',
-            fontSize: 11,
-            fontFamily: 'var(--font-mono)',
-            marginBottom: 10,
-            letterSpacing: '0.04em',
-          }}
-        >
-          <Sparkles size={12} />
-          <span>INTERACTIVE PRACTICE TRACK</span>
-        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h1
             style={{
               fontFamily: 'var(--font-display)',
               fontWeight: 700,
-              fontSize: 26,
+              fontSize: 22,
               color: 'var(--text-primary)',
               letterSpacing: '-0.02em',
               margin: 0,
             }}
           >
-            {firstName ? `Welcome back, ${firstName}` : username ? `Welcome back, @${username}` : 'SQL Challenges & Missions'}
+            {firstName ? `Welcome back, ${firstName}` : username ? `Welcome back, @${username}` : 'Challenges'}
           </h1>
           {username && (
             <span

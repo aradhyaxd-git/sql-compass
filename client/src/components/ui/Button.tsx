@@ -1,50 +1,65 @@
+import React, { forwardRef } from 'react'
+import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/cn'
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'ghost' | 'danger'
-  size?: 'sm' | 'md' | 'lg'
+export const buttonVariants = cva(
+  [
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none',
+    'cursor-pointer transition-[background-color,border-color,color,opacity,transform] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)]',
+    'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+  ],
+  {
+    variants: {
+      variant: {
+        primary: 'bg-brand text-brand-on border border-brand hover:bg-brand-hover hover:border-brand-hover',
+        secondary: 'bg-subtle text-text-primary border border-border-strong hover:bg-elevated',
+        outline: 'bg-transparent text-text-primary border border-border-strong hover:bg-subtle',
+        ghost: 'bg-transparent text-text-secondary border border-transparent hover:bg-subtle hover:text-text-primary',
+        danger: 'bg-danger-bg text-danger border border-danger/30 hover:opacity-90',
+      },
+      size: {
+        xs: 'h-7 px-2.5 text-xs rounded-md',
+        sm: 'h-8 px-3 text-[13px] rounded-md',
+        md: 'h-9 px-4 text-sm rounded-md',
+        lg: 'h-10 px-5 text-sm rounded-md',
+        icon: 'h-8 w-8 rounded-md p-0',
+      },
+    },
+    defaultVariants: {
+      variant: 'primary',
+      size: 'md',
+    },
+  }
+)
+
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
   loading?: boolean
 }
 
-const variants = {
-  primary: 'bg-brand hover:bg-brand-dark text-white shadow-brand hover:shadow-glow',
-  ghost: 'bg-transparent hover:bg-white/5 text-text-secondary hover:text-text-primary border border-border hover:border-border-strong',
-  danger: 'bg-error/10 hover:bg-error/20 text-error border border-error/20',
-}
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ variant, size, loading = false, disabled, className, children, type = 'button', ...props }, ref) => {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        disabled={disabled || loading}
+        className={cn(buttonVariants({ variant, size }), className)}
+        {...props}
+      >
+        {loading && (
+          <span
+            aria-hidden="true"
+            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
+          />
+        )}
+        {children}
+      </button>
+    )
+  }
+)
 
-const sizes = {
-  sm: 'px-3 py-1.5 text-xs rounded-md',
-  md: 'px-4 py-2 text-sm rounded-md',
-  lg: 'px-6 py-3 text-md rounded-lg',
-}
-
-export default function Button({
-  variant = 'primary',
-  size = 'md',
-  loading = false,
-  disabled,
-  className,
-  children,
-  ...props
-}: ButtonProps) {
-  return (
-    <button
-      disabled={disabled || loading}
-      className={cn(
-        'inline-flex items-center justify-center gap-2',
-        'font-medium tracking-tight',
-        'transition-all duration-200 cursor-pointer',
-        'disabled:opacity-50 disabled:cursor-not-allowed',
-        variants[variant],
-        sizes[size],
-        className
-      )}
-      {...props}
-    >
-      {loading && (
-        <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
-      )}
-      {children}
-    </button>
-  )
-}
+Button.displayName = 'Button'
+export default Button
