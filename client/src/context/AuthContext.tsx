@@ -123,7 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
-  const handleOAuthCallback = async (code: string): Promise<AuthLoginResponse> => {
+  const handleOAuthCallback = useCallback(async (code: string): Promise<AuthLoginResponse> => {
     const redirectUri = `${window.location.origin}/auth`
     const res = await api.post('/api/auth/google/callback', { code, redirectUri })
 
@@ -162,7 +162,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     throw new Error(res.data?.message || 'OAuth token exchange failed')
-  }
+  }, [])
 
   const setUsername = async (challengeToken: string, username: string): Promise<AuthLoginResponse> => {
     const res = await api.post('/api/auth/set-username', { challengeToken, username })

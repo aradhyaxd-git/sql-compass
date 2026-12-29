@@ -36,7 +36,15 @@ export const AuthLayout: React.FC = () => {
   } | null>(null)
 
   const oauthCode = searchParams.get('code')
-  const hasHandledOAuthRef = useRef(false)
+  const handledCodesRef = useRef<Set<string>>(new Set())
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
 
   const isExchangingCode = Boolean(
     oauthCode &&
@@ -61,17 +69,19 @@ export const AuthLayout: React.FC = () => {
       mfaState ||
       googleChallengeToken ||
       settledOAuthCode === oauthCode ||
-      hasHandledOAuthRef.current
+      handledCodesRef.current.has(oauthCode)
     ) {
       return
     }
 
-    hasHandledOAuthRef.current = true
-    let active = true
+    handledCodesRef.current.add(oauthCode)
+
+    // Remove single-use OAuth code from URL immediately so a refresh cannot replay it
+    setSearchParams({}, { replace: true })
 
     handleOAuthCallback(oauthCode)
       .then((res) => {
-        if (!active) return
+        if (!isMountedRef.current) return
         setOauthError(null)
         setSettledOAuthCode(oauthCode)
 
@@ -89,16 +99,10 @@ export const AuthLayout: React.FC = () => {
         } else {
           toast.success('Signed in with Google')
           navigate('/dashboard', { replace: true })
-          return
         }
-
-        setSearchParams({}, { replace: true })
       })
       .catch((err: unknown) => {
-        if (!active) return
-        hasHandledOAuthRef.current = false
-        setSearchParams({}, { replace: true })
-        window.history.replaceState({}, '', window.location.pathname)
+        if (!isMountedRef.current) return
         const axiosLike = err as {
           response?: { data?: { message?: string; requestId?: string }; headers?: Record<string, string> }
           message?: string
@@ -113,10 +117,6 @@ export const AuthLayout: React.FC = () => {
         setSettledOAuthCode(oauthCode)
         setOauthError(`Google authentication failed: ${msg}${refSuffix}`)
       })
-
-    return () => {
-      active = false
-    }
   }, [oauthCode, isSignedIn, mfaState, googleChallengeToken, settledOAuthCode, handleOAuthCallback, navigate, setSearchParams])
 
   if (!isLoaded) {
