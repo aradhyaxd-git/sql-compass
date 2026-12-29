@@ -32,10 +32,10 @@ export default function LandingProblems() {
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] leading-[1.08] font-normal tracking-[-0.02em] text-text-primary">
-              39 seeded challenges
+              Practice real SQL problems
             </h2>
             <p className="mt-2 text-[16px] text-text-secondary">
-              Select a difficulty to filter the bank.
+              Filter by difficulty or jump straight into the workspace.
             </p>
           </div>
 
@@ -122,7 +122,7 @@ export default function LandingProblems() {
               to="/dashboard"
               className="group inline-flex items-center gap-1 font-medium text-brand hover:underline"
             >
-              <span>Open all 39</span>
+              <span>Open full problem bank</span>
               <ArrowRight
                 size={13}
                 className="transition-transform duration-150 group-hover:translate-x-0.5"

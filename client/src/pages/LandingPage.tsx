@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, useScroll, useSpring } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion'
 import { Sun, Moon, Command } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { useAuth } from '@/context/AuthContext'
@@ -14,13 +14,26 @@ import LandingProblems from '@/components/landing/LandingProblems'
 import LandingFaq from '@/components/landing/LandingFaq'
 import LandingClosing from '@/components/landing/LandingClosing'
 
+type NavItem =
+  | { label: string; to: string; kind: 'route' }
+  | { label: string; href: string; kind: 'hash' }
+
+const NAV_ITEMS: NavItem[] = [
+  { label: 'Challenges', to: '/dashboard', kind: 'route' },
+  { label: 'Query X-ray', to: '/xray', kind: 'route' },
+  { label: 'MCP', href: '#mcp', kind: 'hash' },
+  { label: 'FAQ', href: '#faq', kind: 'hash' },
+]
+
 export default function Landing() {
   const { theme, toggleTheme } = useTheme()
   const { isSignedIn } = useAuth()
   const isDark = theme === 'dark'
+  const shouldReduceMotion = useReducedMotion()
 
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [logoHover, setLogoHover] = useState(false)
+  const [hoveredNav, setHoveredNav] = useState<string | null>(null)
 
   const { scrollYProgress } = useScroll()
   const navProgress = useSpring(scrollYProgress, {
@@ -39,7 +52,9 @@ export default function Landing() {
             to="/"
             onMouseEnter={() => setLogoHover(true)}
             onMouseLeave={() => setLogoHover(false)}
-            className="inline-flex shrink-0 items-center gap-2.5 text-[15px] font-semibold text-text-primary transition-opacity hover:opacity-90"
+            onFocus={() => setLogoHover(true)}
+            onBlur={() => setLogoHover(false)}
+            className="inline-flex shrink-0 items-center gap-2.5 rounded-md text-[15px] font-semibold tracking-[-0.015em] text-text-primary transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
           >
             <Needle state={logoHover ? 'correct' : 'idle'} size={24} />
             <span>SQL Compass</span>
@@ -47,32 +62,57 @@ export default function Landing() {
 
           <nav
             aria-label="Primary navigation"
+            onMouseLeave={() => setHoveredNav(null)}
             className="hidden items-center gap-1 text-[13.5px] font-medium text-text-secondary md:flex"
           >
-            <Link
-              to="/dashboard"
-              className="rounded-md px-3 py-1.5 transition-colors hover:bg-subtle hover:text-text-primary"
-            >
-              Challenges
-            </Link>
-            <Link
-              to="/xray"
-              className="rounded-md px-3 py-1.5 transition-colors hover:bg-subtle hover:text-text-primary"
-            >
-              Query X-ray
-            </Link>
-            <a
-              href="#mcp"
-              className="rounded-md px-3 py-1.5 transition-colors hover:bg-subtle hover:text-text-primary"
-            >
-              MCP
-            </a>
-            <a
-              href="#faq"
-              className="rounded-md px-3 py-1.5 transition-colors hover:bg-subtle hover:text-text-primary"
-            >
-              FAQ
-            </a>
+            {NAV_ITEMS.map((item) => {
+              const isHovered = hoveredNav === item.label
+              const linkClassName =
+                'relative isolate rounded-md px-3 py-1.5 transition-colors duration-150 hover:text-text-primary focus-visible:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+
+              const pill = isHovered ? (
+                <motion.span
+                  layoutId="nav-hover-pill"
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 420, damping: 34, mass: 0.6 }
+                  }
+                  className="absolute inset-0 -z-10 rounded-md bg-subtle"
+                  aria-hidden="true"
+                />
+              ) : null
+
+              if (item.kind === 'route') {
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    onMouseEnter={() => setHoveredNav(item.label)}
+                    onFocus={() => setHoveredNav(item.label)}
+                    onBlur={() => setHoveredNav(null)}
+                    className={linkClassName}
+                  >
+                    {pill}
+                    {item.label}
+                  </Link>
+                )
+              }
+
+              return (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  onMouseEnter={() => setHoveredNav(item.label)}
+                  onFocus={() => setHoveredNav(item.label)}
+                  onBlur={() => setHoveredNav(null)}
+                  className={linkClassName}
+                >
+                  {pill}
+                  {item.label}
+                </a>
+              )
+            })}
           </nav>
 
           <div className="flex items-center gap-2.5">
@@ -80,7 +120,7 @@ export default function Landing() {
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open command palette"
-              className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 font-mono text-xs text-text-secondary transition-colors hover:border-brand/50 hover:text-text-primary active:scale-[0.96] sm:inline-flex"
+              className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 font-mono text-xs text-text-secondary transition-[border-color,background-color,color,transform] duration-150 hover:border-brand/50 hover:bg-subtle hover:text-text-primary active:scale-[0.96] sm:inline-flex"
             >
               <Command size={12} />
               <span>K</span>
@@ -89,13 +129,32 @@ export default function Landing() {
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border-strong bg-card text-text-secondary transition-colors hover:border-brand/50 hover:text-text-primary active:scale-[0.92]"
+              className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-border-strong bg-card text-text-secondary transition-[border-color,background-color,color,transform] duration-150 hover:border-brand/50 hover:bg-subtle hover:text-text-primary active:scale-[0.92]"
             >
-              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={isDark ? 'sun' : 'moon'}
+                  initial={
+                    shouldReduceMotion
+                      ? false
+                      : { opacity: 0, rotate: -35, scale: 0.72 }
+                  }
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={
+                    shouldReduceMotion
+                      ? undefined
+                      : { opacity: 0, rotate: 35, scale: 0.72 }
+                  }
+                  transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+                  className="inline-flex items-center justify-center"
+                >
+                  {isDark ? <Sun size={15} /> : <Moon size={15} />}
+                </motion.span>
+              </AnimatePresence>
             </button>
             <Link
               to={isSignedIn ? '/dashboard' : '/auth/register'}
-              className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg bg-cta px-4 text-[13px] font-semibold text-cta-fg transition-colors hover:bg-cta-hover active:scale-[0.96]"
+              className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg bg-cta px-4 text-[13px] font-semibold text-cta-fg shadow-xs transition-[background-color,transform] duration-150 hover:bg-cta-hover active:scale-[0.96]"
             >
               Start practising
             </Link>

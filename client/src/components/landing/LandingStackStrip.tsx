@@ -315,15 +315,15 @@ const STACK_LOGOS: LogoItem[] = [
 export default function LandingStackStrip() {
   return (
     <section
-      aria-label="Built for and compatible with"
-      className="border-y border-border bg-card"
+      aria-label="Works with your daily stack"
+      className="border-y border-border bg-card py-14"
     >
-      <div className="mx-auto flex max-w-[1160px] flex-col items-center gap-4 px-5 py-6 sm:flex-row sm:gap-8 sm:py-7">
-        <span className="shrink-0 text-xs font-medium tracking-[0.01em] whitespace-nowrap text-text-muted">
-          Built for &amp; compatible with
-        </span>
+      <div className="mx-auto flex max-w-[1160px] flex-col items-center gap-6 px-5">
+        <p className="text-center text-xs font-medium tracking-[0.04em] text-text-muted">
+          Works with your daily stack
+        </p>
 
-        <div className="relative w-full min-w-0 flex-1 text-text-primary">
+        <div className="relative w-full min-w-0 text-text-primary">
           <LogoLoop
             logos={STACK_LOGOS}
             speed={95}
@@ -337,7 +337,7 @@ export default function LandingStackStrip() {
             draggable
             muted={0.55}
             scrollBoost={0.18}
-            ariaLabel="Built for and compatible with technologies"
+            ariaLabel="Technologies that work with SQL Compass"
             className="font-mono"
           />
         </div>

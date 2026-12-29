@@ -124,7 +124,7 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
                 </li>
                 <li>
                   <a href="#problems" className="transition-colors hover:text-text-primary">
-                    39 seeded problems
+                    Problem bank
                   </a>
                 </li>
                 <li>
@@ -153,8 +153,8 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
           </div>
 
           <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-text-muted">
-            <span>SQL Compass</span>
             <span className="font-mono">PostgreSQL 16 sandbox</span>
+            <span className="font-mono">MCP ready</span>
           </div>
         </div>
       </footer>

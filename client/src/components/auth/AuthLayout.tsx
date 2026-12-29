@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Outlet, Navigate, useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Loader2, ArrowLeft } from 'lucide-react'
-import Needle from '@/components/mascot/Needle'
+import Needle, { NeedleState } from '@/components/mascot/Needle'
+import { EASE_OUT } from '@/lib/motion'
 import { toast } from 'sonner'
 import { useAuth, AuthLoginResponse } from '@/context/AuthContext'
 import Alert from '@/components/ui/Alert'
@@ -18,7 +20,9 @@ export const AuthLayout: React.FC = () => {
   const { isLoaded, isSignedIn, handleOAuthCallback } = useAuth()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const prefersReducedMotion = useReducedMotion()
 
+  const [isBrandHovered, setIsBrandHovered] = useState(false)
   const [settledOAuthCode, setSettledOAuthCode] = useState<string | null>(null)
   const [oauthError, setOauthError] = useState<string | null>(null)
   const [googleChallengeToken, setGoogleChallengeToken] = useState<string | null>(null)
@@ -41,6 +45,14 @@ export const AuthLayout: React.FC = () => {
       !googleChallengeToken &&
       settledOAuthCode !== oauthCode
   )
+
+  const needleState: NeedleState = isExchangingCode
+    ? 'running'
+    : oauthError
+      ? 'wrong'
+      : isBrandHovered
+        ? 'correct'
+        : 'idle'
 
   useEffect(() => {
     if (
@@ -125,55 +137,183 @@ export const AuthLayout: React.FC = () => {
     setGoogleChallengeToken(challengeToken)
   }
 
+  const enterInitial = prefersReducedMotion
+    ? false
+    : { opacity: 0, transform: 'translateY(12px)' }
+  const enterAnimate = { opacity: 1, transform: 'translateY(0px)' }
+
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-canvas px-4 py-8">
-      {/* Subtle Ambient Glow */}
+    <div className="relative flex min-h-dvh flex-col overflow-x-hidden bg-canvas text-text-primary">
+      {/* Subtle Ambient Copper Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-48 left-1/2 h-[560px] w-[560px] -translate-x-1/2 rounded-full bg-brand-muted opacity-70 blur-3xl"
+        className="pointer-events-none fixed inset-x-0 -top-48 z-0 mx-auto h-[520px] max-w-[920px] rounded-full bg-brand-muted opacity-60 blur-3xl"
       />
 
-      {/* Brand Header */}
-      <Link
-        to="/"
-        className="relative z-10 mb-7 inline-flex items-center gap-2.5 rounded-md px-1 py-0.5 text-text-primary no-underline transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
-        <Needle state="idle" size={26} />
-        <span className="font-display text-lg font-semibold tracking-tight text-text-primary">
-          SQL Compass
-        </span>
-      </Link>
+      {/* Minimal Masked Hairline Grid Texture */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 text-text-primary opacity-[0.03]"
+        style={{
+          backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+          maskImage: 'radial-gradient(ellipse 80% 65% at 50% 20%, black 15%, transparent 80%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 80% 65% at 50% 20%, black 15%, transparent 80%)',
+        }}
+      />
 
-      {/* Main Outlet Container */}
-      <div className="relative z-10 w-full max-w-[420px]">
-        {oauthError && (
-          <div className="mb-4">
-            <Alert type="error" message={oauthError} onClose={() => setOauthError(null)} />
-          </div>
-        )}
-
-        {isExchangingCode ? (
-          <div className="rounded-xl border border-border bg-card px-8 py-10 text-center">
-            <Loader2 size={28} className="mx-auto mb-4 animate-spin text-brand" />
-            <p className="font-sans text-sm text-text-secondary">
-              Verifying Google account...
-            </p>
-          </div>
-        ) : (
-          <Outlet context={{ onRequireMfa: handleRequireMfa, onRequireUsername: handleRequireUsername }} />
-        )}
-      </div>
-
-      {/* Footer Navigation Link */}
-      <div className="relative z-10 mt-6 text-center">
+      {/* Top Navigation */}
+      <header className="relative z-10 mx-auto flex w-full max-w-[1160px] items-center justify-between px-5 py-5 sm:px-8">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 font-sans text-xs text-text-muted no-underline transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          onMouseEnter={() => setIsBrandHovered(true)}
+          onMouseLeave={() => setIsBrandHovered(false)}
+          onFocus={() => setIsBrandHovered(true)}
+          onBlur={() => setIsBrandHovered(false)}
+          className="inline-flex items-center gap-2.5 rounded-md px-1 py-0.5 text-text-primary no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          <Needle state={needleState} size={24} />
+          <span className="font-display text-[15px] font-semibold tracking-tight text-text-primary">
+            SQL Compass
+          </span>
+        </Link>
+
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-sans text-xs font-medium text-text-secondary no-underline transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <ArrowLeft size={13} />
           <span>Back to SQL Compass</span>
         </Link>
-      </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-1 items-center px-5 py-8 sm:px-8 lg:py-12">
+        <div className="grid w-full items-center gap-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16">
+          {/* Desktop Editorial Panel */}
+          <motion.div
+            initial={enterInitial}
+            animate={enterAnimate}
+            transition={{ duration: 0.4, ease: EASE_OUT }}
+            className="hidden lg:flex lg:flex-col lg:justify-center"
+          >
+            <div className="mb-5 inline-flex items-center gap-2 self-start rounded-full border border-border bg-card px-3 py-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+              <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-text-secondary">
+                PostgreSQL 16 workspace
+              </span>
+            </div>
+
+            <p className="max-w-[14ch] font-serif text-[clamp(2.5rem,4vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.025em] text-text-primary">
+              See every clause run.
+            </p>
+
+            <p className="mt-4 max-w-[42ch] font-sans text-[15px] leading-[1.6] text-text-secondary">
+              Practice real SQL challenges in your browser with live EXPLAIN plans and graduated hints that guide you without spoiling the query.
+            </p>
+
+            {/* Quiet Query Preview Card */}
+            <div className="mt-8 max-w-[420px] overflow-hidden rounded-xl border border-border bg-card">
+              <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                  <span className="font-mono text-[11px] text-text-secondary">
+                    explain.sql
+                  </span>
+                </div>
+                <span className="font-mono text-[10px] font-medium tracking-[0.08em] text-brand">
+                  EXPLAIN ANALYZE
+                </span>
+              </div>
+
+              <pre className="overflow-x-auto px-4 py-4 font-mono text-[12.5px] leading-[1.65] text-text-secondary">
+                <code>
+                  <span className="text-brand">SELECT</span>{' '}
+                  <span className="text-text-primary">customer_id</span>,{' '}
+                  <span className="text-text-primary">total</span>
+                  {'\n'}
+                  <span className="text-brand">FROM</span>{' '}
+                  <span className="text-text-primary">orders</span>
+                  {'\n'}
+                  <span className="text-brand">WHERE</span>{' '}
+                  <span className="text-text-primary">status</span> ={' '}
+                  <span className="text-text-secondary">&apos;paid&apos;</span>
+                  {'\n'}
+                  <span className="text-brand">ORDER BY</span>{' '}
+                  <span className="text-text-primary">total</span>{' '}
+                  <span className="text-brand">DESC</span>{' '}
+                  <span className="text-brand">LIMIT</span>{' '}
+                  <span className="text-text-primary">10</span>;
+                </code>
+              </pre>
+
+              <div className="flex items-center justify-between border-t border-border-subtle px-4 py-2.5 font-mono text-[11px]">
+                <span className="text-text-secondary">Index Scan on orders_status_idx</span>
+                <span className="tabular-nums text-brand">0.42 ms</span>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Auth Card Column */}
+          <motion.div
+            initial={enterInitial}
+            animate={enterAnimate}
+            transition={{ duration: 0.4, delay: prefersReducedMotion ? 0 : 0.06, ease: EASE_OUT }}
+            className="mx-auto w-full max-w-[420px] lg:mx-0"
+          >
+            {/* Mobile Compact Headline */}
+            <p className="mb-6 text-center font-serif text-[clamp(1.75rem,6vw,2.15rem)] leading-[1.1] font-normal tracking-[-0.02em] text-text-primary lg:hidden">
+              See every clause run.
+            </p>
+
+            {oauthError && (
+              <div className="mb-4">
+                <Alert type="error" message={oauthError} onClose={() => setOauthError(null)} />
+              </div>
+            )}
+
+            {isExchangingCode ? (
+              <div className="rounded-xl border border-border bg-card px-8 py-10 text-center">
+                <div className="mx-auto mb-4 flex justify-center">
+                  <Needle state="running" size={32} />
+                </div>
+                <p className="font-sans text-sm font-medium text-text-primary">
+                  Verifying Google account...
+                </p>
+                <p className="mt-1.5 font-mono text-[11px] text-text-muted">
+                  Completing secure sign-in
+                </p>
+              </div>
+            ) : (
+              <Outlet
+                context={{
+                  onRequireMfa: handleRequireMfa,
+                  onRequireUsername: handleRequireUsername,
+                }}
+              />
+            )}
+          </motion.div>
+        </div>
+      </main>
+
+      {/* Quiet Footer */}
+      <footer className="relative z-10 mx-auto flex w-full max-w-[1160px] flex-col items-center justify-between gap-2 px-5 py-5 text-xs text-text-muted sm:flex-row sm:px-8">
+        <span className="font-sans">© {new Date().getFullYear()} SQL Compass</span>
+        <div className="flex items-center gap-5">
+          <Link
+            to="/privacy"
+            className="rounded-sm no-underline transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Privacy
+          </Link>
+          <Link
+            to="/terms"
+            className="rounded-sm no-underline transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Terms
+          </Link>
+        </div>
+      </footer>
 
       {/* Choose Username Modal */}
       {googleChallengeToken && (
