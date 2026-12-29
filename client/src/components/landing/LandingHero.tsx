@@ -1,7 +1,7 @@
 import { useRef, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { ArrowRight, Layers, Cpu, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Layers, Cpu, ListChecks, type LucideIcon } from 'lucide-react'
 import LaserFlow from '@/components/ui/LaserFlow'
 import StarBorder from '@/components/ui/StarBorder'
 import QueryXRay from '@/components/xray/QueryXRay'
@@ -25,10 +25,10 @@ const STORY_STEPS = [
   },
   {
     num: '03',
-    title: 'Break queries safely',
-    desc: 'Isolated PostgreSQL 16 rollbacks.',
-    href: '#story-sandbox',
-    icon: ShieldCheck,
+    title: 'Practice real problems',
+    desc: 'Filter 39 PostgreSQL 16 challenges.',
+    href: '#problems',
+    icon: ListChecks,
   },
 ]
 
@@ -143,18 +143,18 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
         <LaserFlow
           surfaceRef={xraySurfaceRef}
           beamPosition={0.82}
-          color={isDark ? '#5B7CFA' : '#3B5BDB'}
+          color={isDark ? '#D4D4D8' : '#18181B'}
           theme={isDark ? 'dark' : 'light'}
-          intensity={isDark ? 0.92 : 0.7}
-          beamWidth={1.1}
-          flare={1.25}
-          spread={1.55}
-          spill={0.75}
-          fog={0.07}
-          dust={0.55}
-          streaks={0.95}
-          dots={0.35}
-          pulse={0.85}
+          intensity={isDark ? 0.92 : 1.45}
+          beamWidth={isDark ? 1.1 : 1.35}
+          flare={isDark ? 1.25 : 1.5}
+          spread={isDark ? 1.55 : 1.75}
+          spill={isDark ? 0.75 : 1.05}
+          fog={isDark ? 0.07 : 0.18}
+          dust={isDark ? 0.55 : 0.95}
+          streaks={isDark ? 0.95 : 1.4}
+          dots={isDark ? 0.35 : 0.6}
+          pulse={isDark ? 0.85 : 1.15}
           speed={0.95}
           mouseInteraction={true}
           intro={true}
@@ -190,14 +190,14 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
             as={Link}
             to={isSignedIn ? '/dashboard' : '/auth/register'}
             theme={isDark ? 'dark' : 'light'}
-            color={isDark ? '#5B7CFA' : '#3B5BDB'}
-            trailColor={isDark ? '#F8FAFC' : '#0D1018'}
-            backgroundColor={isDark ? '#12141C' : '#0D1018'}
-            textColor={isDark ? '#F8FAFC' : '#FFFFFF'}
-            borderColor={isDark ? 'rgba(255,255,255,0.16)' : 'rgba(13,16,24,0.18)'}
+            color={isDark ? '#D4D4D8' : '#18181B'}
+            trailColor={isDark ? '#FAFAFA' : '#71717A'}
+            backgroundColor={isDark ? '#111113' : '#141413'}
+            textColor={isDark ? '#FAFAFA' : '#FAF8F4'}
+            borderColor={isDark ? 'rgba(255,255,255,0.16)' : 'rgba(20,20,19,0.28)'}
             hover="lap"
             clickPulse
-            glow={isDark ? 0.68 : 0.38}
+            glow={isDark ? 0.68 : 0.78}
             radius={10}
             className="btn-sheen group h-11 active:scale-[0.97]"
             innerClassName="h-full whitespace-nowrap px-6 text-sm font-semibold"

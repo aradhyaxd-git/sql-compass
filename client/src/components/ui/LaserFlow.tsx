@@ -375,9 +375,16 @@ void main() {
   if (uTheme > 0.5) {
     float low = min(emit.r, min(emit.g, emit.b));
     float chroma = peak - low;
-    vec3 hue = (emit - low) / max(chroma, 0.0001);
-    float alpha = clamp(pow(chroma, 1.35) * 1.3, 0.0, 1.0) * 0.9;
-    outColor = vec4((hue * 0.82 + 0.06) * alpha, alpha);
+    // Support monochrome / low-chroma beams on light paper using luminance fallback
+    if (chroma < 0.08) {
+      float alpha = clamp(pow(peak, 1.15) * 0.42, 0.0, 0.48);
+      vec3 ink = vec3(0.08, 0.08, 0.09);
+      outColor = vec4(ink * alpha, alpha);
+    } else {
+      vec3 hue = (emit - low) / max(chroma, 0.0001);
+      float alpha = clamp(pow(chroma, 1.35) * 1.3, 0.0, 1.0) * 0.9;
+      outColor = vec4((hue * 0.82 + 0.06) * alpha, alpha);
+    }
   } else {
     outColor = vec4(emit, peak);
   }

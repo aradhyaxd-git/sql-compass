@@ -40,8 +40,16 @@ export default function Navbar() {
     { to: '/profile', label: 'Progress' },
   ]
 
+  const isWorkspace =
+    pathname.startsWith('/attempt') || pathname.startsWith('/playground')
+
   return (
-    <nav className="fixed inset-x-0 top-0 z-[100] flex h-[54px] items-center justify-between border-b border-border bg-card px-6 backdrop-blur-md transition-[background-color,border-color] duration-200">
+    <nav className="fixed inset-x-0 top-0 z-[100] flex h-[54px] items-center border-b border-border bg-card/95 backdrop-blur-md transition-[background-color,border-color] duration-200">
+      <div
+        className={`flex h-full w-full items-center justify-between gap-4 ${
+          isWorkspace ? 'px-4' : 'mx-auto max-w-[1200px] px-6'
+        }`}
+      >
       <div className="flex items-center gap-6">
         <Link
           to="/dashboard"
@@ -109,6 +117,7 @@ export default function Navbar() {
         </button>
 
         <UserMenu />
+      </div>
       </div>
 
       <ShortcutsModal

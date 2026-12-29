@@ -249,7 +249,7 @@ export default function StarBorder<T extends ElementType = 'button'>({
   className = '',
   innerClassName = '',
   style,
-  color = '#5B7CFA',
+  color = '#D4D4D8',
   trailColor,
   duration = 4,
   thickness = 1.5,

@@ -22,21 +22,22 @@
 }
 
 .star-border:focus-visible {
-  box-shadow: 0 0 0 2px var(--sb-accent, #5b7cfa);
+  box-shadow: 0 0 0 2px var(--sb-accent, #d4d4d8);
 }
 
 .star-border[data-theme='light'] {
   --sb-bg: #141413;
   --sb-fg: #fcfbf8;
   --sb-border: rgba(20, 20, 19, 0.18);
-  --sb-accent: #3b5bdb;
+  --sb-accent: #18181b;
+  --sb-border: rgba(24, 24, 27, 0.28);
 }
 
 .star-border[data-theme='dark'] {
   --sb-bg: #141414;
   --sb-fg: #ffffff;
   --sb-border: rgba(255, 255, 255, 0.16);
-  --sb-accent: #5b7cfa;
+  --sb-accent: #d4d4d8;
 }
 
 .star-border__canvas {
@@ -65,7 +66,7 @@
 }
 
 .star-border:hover .star-border__inner {
-  border-color: color-mix(in srgb, var(--sb-accent, #5b7cfa) 38%, var(--sb-border, rgba(255, 255, 255, 0.16)));
+  border-color: color-mix(in srgb, var(--sb-accent, #d4d4d8) 38%, var(--sb-border, rgba(255, 255, 255, 0.16)));
 }
 
 .star-border[data-theme='dark']:hover .star-border__inner {
