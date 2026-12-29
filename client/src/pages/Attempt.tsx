@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Group, Panel, Separator } from 'react-resizable-panels'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Drawer } from 'vaul'
+import { ChevronLeft, ChevronRight, BookOpen } from 'lucide-react'
 import { useAssignment, useAssignments, useAssignmentSchema } from '@/hooks/useAssignments'
 import { useQueryExecution } from '@/hooks/useQueryExecution'
 import { useHint } from '@/hooks/useHints'
@@ -26,6 +27,20 @@ export default function Attempt() {
   const { data: attempts, refetch: refetchAttempts } = useAssignmentAttempts(id!)
   const [sql, setSql] = useState('')
   const [formatted, setFormatted] = useState(false)
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 767px)').matches
+      : false
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(max-width: 767px)')
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   // Map schema tables to CodeMirror's schema-aware autocomplete shape.
   const cmSchema = useMemo<Record<string, string[]> | undefined>(() => {
@@ -124,73 +139,158 @@ export default function Attempt() {
         />
 
         <div className="min-h-0 flex-1 overflow-hidden">
-          <Group orientation="horizontal" className="h-full w-full">
-            <Panel defaultSize="30%" minSize="20%" maxSize="45%" className="flex flex-col overflow-hidden border-r border-border bg-card">
-              <div className="min-h-0 flex-1 overflow-hidden">
-                <AttemptSidebar
-                  assignment={assignment}
-                  schema={schema}
-                  schemaLoading={schemaLoading}
-                  attempts={attempts as any}
-                  onInsertSnippet={handleInsertSnippet}
-                  onRestoreQuery={handleRestoreQuery}
-                />
-              </div>
+          {!isMobile ? (
+            /* Desktop: resizable split workspace */
+            <div className="h-full w-full">
+              <Group orientation="horizontal" className="h-full w-full">
+                <Panel defaultSize="30%" minSize="20%" maxSize="45%" className="flex flex-col overflow-hidden border-r border-border bg-card">
+                  <div className="min-h-0 flex-1 overflow-hidden">
+                    <AttemptSidebar
+                      assignment={assignment}
+                      schema={schema}
+                      schemaLoading={schemaLoading}
+                      attempts={attempts as any}
+                      onInsertSnippet={handleInsertSnippet}
+                      onRestoreQuery={handleRestoreQuery}
+                    />
+                  </div>
 
-              {(prevId || nextId) && (
-                <div className="flex shrink-0 items-center justify-between border-t border-border bg-card px-4 py-2 text-xs">
-                  {prevId ? (
-                    <Link
-                      to={`/attempt/${prevId}`}
-                      className="inline-flex items-center gap-1 text-text-secondary hover:text-text-primary"
-                    >
-                      <ChevronLeft size={14} />
-                      <span>Previous</span>
-                    </Link>
-                  ) : (
-                    <span className="text-text-subtle">Previous</span>
+                  {(prevId || nextId) && (
+                    <div className="flex shrink-0 items-center justify-between border-t border-border bg-card px-4 py-2 text-xs">
+                      {prevId ? (
+                        <Link
+                          to={`/attempt/${prevId}`}
+                          className="inline-flex items-center gap-1 text-text-secondary hover:text-text-primary"
+                        >
+                          <ChevronLeft size={14} />
+                          <span>Previous</span>
+                        </Link>
+                      ) : (
+                        <span className="text-text-subtle">Previous</span>
+                      )}
+                      {nextId ? (
+                        <Link
+                          to={`/attempt/${nextId}`}
+                          className="inline-flex items-center gap-1 text-text-secondary hover:text-text-primary"
+                        >
+                          <span>Next</span>
+                          <ChevronRight size={14} />
+                        </Link>
+                      ) : (
+                        <span className="text-text-subtle">Next</span>
+                      )}
+                    </div>
                   )}
-                  {nextId ? (
-                    <Link
-                      to={`/attempt/${nextId}`}
-                      className="inline-flex items-center gap-1 text-text-secondary hover:text-text-primary"
+                </Panel>
+
+                <Separator className="w-1 cursor-col-resize bg-border transition-[background-color] duration-[120ms] hover:bg-brand" />
+
+                <Panel defaultSize="70%" minSize="40%" className="flex flex-col overflow-hidden">
+                  <Group orientation="vertical" className="h-full w-full">
+                    <Panel defaultSize="55%" minSize="20%" className="flex flex-col overflow-hidden bg-card">
+                      <div className="min-h-0 flex-1 overflow-hidden">
+                        <SQLEditor value={sql} onChange={handleSqlChange} onRun={handleRunQuery} schema={cmSchema} />
+                      </div>
+                    </Panel>
+
+                    <Separator className="h-1 cursor-row-resize bg-border transition-[background-color] duration-[120ms] hover:bg-brand" />
+
+                    <Panel defaultSize="45%" minSize="18%" className="flex flex-col overflow-hidden bg-card">
+                      {queryState.status === 'success' && (
+                        <SuccessBanner
+                          rowCount={queryState.data.rowCount}
+                          duration={queryState.data.duration}
+                          verdict={queryState.data.verdict}
+                          xpEarned={queryState.data.xpEarned}
+                        />
+                      )}
+                      <div className="min-h-0 flex-1 overflow-auto">
+                        <ResultsTable queryState={queryState} />
+                      </div>
+                    </Panel>
+                  </Group>
+
+                  <HintPanel
+                    hintData={hintData}
+                    hint={hint}
+                    isLoading={hintLoading}
+                    onRequest={() => requestHint(sql)}
+                    onClear={clearHint}
+                  />
+                </Panel>
+              </Group>
+            </div>
+          ) : (
+            /* Mobile: full-width editor + results with swipeable vaul Brief/Schema/History drawer */
+            <div className="flex h-full flex-col">
+              <div className="flex items-center justify-between border-b border-border bg-card px-3 py-2">
+                <Drawer.Root open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
+                  <Drawer.Trigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-3 py-1.5 text-xs font-medium text-text-primary"
                     >
+                      <BookOpen size={13} className="text-brand" />
+                      <span>Brief &amp; Schema</span>
+                    </button>
+                  </Drawer.Trigger>
+                  <Drawer.Portal>
+                    <Drawer.Overlay className="fixed inset-0 z-50 bg-black/50" />
+                    <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col rounded-t-2xl border-t border-border bg-card outline-none">
+                      <div className="mx-auto my-2.5 h-1 w-10 shrink-0 rounded-full bg-border-strong" />
+                      <div className="min-h-0 flex-1 overflow-hidden">
+                        <AttemptSidebar
+                          assignment={assignment}
+                          schema={schema}
+                          schemaLoading={schemaLoading}
+                          attempts={attempts as any}
+                          onInsertSnippet={(snippet) => {
+                            handleInsertSnippet(snippet)
+                            setMobileDrawerOpen(false)
+                          }}
+                          onRestoreQuery={(query) => {
+                            handleRestoreQuery(query)
+                            setMobileDrawerOpen(false)
+                          }}
+                        />
+                      </div>
+                    </Drawer.Content>
+                  </Drawer.Portal>
+                </Drawer.Root>
+
+                <div className="flex items-center gap-3 text-xs">
+                  {prevId && (
+                    <Link to={`/attempt/${prevId}`} className="inline-flex items-center gap-0.5 text-text-secondary">
+                      <ChevronLeft size={14} />
+                      <span>Prev</span>
+                    </Link>
+                  )}
+                  {nextId && (
+                    <Link to={`/attempt/${nextId}`} className="inline-flex items-center gap-0.5 text-text-secondary">
                       <span>Next</span>
                       <ChevronRight size={14} />
                     </Link>
-                  ) : (
-                    <span className="text-text-subtle">Next</span>
                   )}
                 </div>
-              )}
-            </Panel>
+              </div>
 
-            <Separator className="w-1 cursor-col-resize bg-border transition-[background-color] duration-[120ms] hover:bg-brand" />
+              <div className="min-h-[38%] flex-1 overflow-hidden border-b border-border bg-card">
+                <SQLEditor value={sql} onChange={handleSqlChange} onRun={handleRunQuery} schema={cmSchema} />
+              </div>
 
-            <Panel defaultSize="70%" minSize="40%" className="flex flex-col overflow-hidden">
-              <Group orientation="vertical" className="h-full w-full">
-                <Panel defaultSize="55%" minSize="20%" className="flex flex-col overflow-hidden bg-card">
-                  <div className="min-h-0 flex-1 overflow-hidden">
-                    <SQLEditor value={sql} onChange={handleSqlChange} onRun={handleRunQuery} schema={cmSchema} />
-                  </div>
-                </Panel>
-
-                <Separator className="h-1 cursor-row-resize bg-border transition-[background-color] duration-[120ms] hover:bg-brand" />
-
-                <Panel defaultSize="45%" minSize="18%" className="flex flex-col overflow-hidden bg-card">
-                  {queryState.status === 'success' && (
-                    <SuccessBanner
-                      rowCount={queryState.data.rowCount}
-                      duration={queryState.data.duration}
-                      verdict={queryState.data.verdict}
-                      xpEarned={queryState.data.xpEarned}
-                    />
-                  )}
-                  <div className="min-h-0 flex-1 overflow-auto">
-                    <ResultsTable queryState={queryState} />
-                  </div>
-                </Panel>
-              </Group>
+              <div className="flex min-h-[34%] flex-1 flex-col overflow-hidden bg-card">
+                {queryState.status === 'success' && (
+                  <SuccessBanner
+                    rowCount={queryState.data.rowCount}
+                    duration={queryState.data.duration}
+                    verdict={queryState.data.verdict}
+                    xpEarned={queryState.data.xpEarned}
+                  />
+                )}
+                <div className="min-h-0 flex-1 overflow-auto">
+                  <ResultsTable queryState={queryState} />
+                </div>
+              </div>
 
               <HintPanel
                 hintData={hintData}
@@ -199,8 +299,8 @@ export default function Attempt() {
                 onRequest={() => requestHint(sql)}
                 onClear={clearHint}
               />
-            </Panel>
-          </Group>
+            </div>
+          )}
         </div>
       </div>
     </>

@@ -41,67 +41,44 @@ export default function Navbar() {
   ]
 
   return (
-    <nav style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      zIndex: 100,
-      height: 54,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '0 24px',
-      background: 'var(--bg-card)',
-      borderBottom: '1px solid var(--border-default)',
-      backdropFilter: 'blur(12px)',
-      transition: 'background-color 0.2s ease, border-color 0.2s ease',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-        <Link to="/dashboard" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
+    <nav className="fixed inset-x-0 top-0 z-[100] flex h-[54px] items-center justify-between border-b border-border bg-card px-6 backdrop-blur-md transition-[background-color,border-color] duration-200">
+      <div className="flex items-center gap-6">
+        <Link
+          to="/dashboard"
+          className="flex items-center gap-2.5 no-underline focus-visible:rounded-md"
+        >
           <Needle state="idle" size={22} />
-          <span style={{
-            fontFamily: 'var(--font-display)',
-            fontWeight: 600,
-            fontSize: 15,
-            color: 'var(--text-primary)',
-            letterSpacing: '-0.02em',
-          }}>
+          <span className="font-display text-[15px] font-semibold tracking-[-0.02em] text-text-primary">
             SQL Compass
           </span>
         </Link>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <div className="flex items-center gap-1">
           {navLinks.map(({ to, label }) => {
             const active = pathname === to
             return (
-              <Link key={to} to={to} style={{ textDecoration: 'none' }}>
-                <div style={{
-                  padding: '5px 12px',
-                  borderRadius: 6,
-                  fontSize: 13,
-                  fontFamily: 'var(--font-sans)',
-                  color: active ? 'var(--brand-primary)' : 'var(--text-secondary)',
-                  background: active ? 'var(--brand-muted)' : 'transparent',
-                  border: active ? '1px solid var(--brand-border)' : '1px solid transparent',
-                  fontWeight: active ? 600 : 500,
-                  transition: 'all 0.15s ease',
-                  cursor: 'pointer',
-                }}>
-                  {label}
-                </div>
+              <Link
+                key={to}
+                to={to}
+                className={`rounded-md border px-3 py-[5px] font-sans text-[13px] no-underline transition-colors duration-150 ${
+                  active
+                    ? 'border-brand-border bg-brand-muted font-semibold text-brand'
+                    : 'border-transparent bg-transparent font-medium text-text-secondary hover:bg-subtle hover:text-text-primary'
+                }`}
+              >
+                {label}
               </Link>
             )
           })}
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setShowPalette(true)}
           aria-label="Open command palette"
-          className="hidden h-8 cursor-pointer items-center gap-2 rounded-md border border-border bg-subtle px-2.5 text-xs text-text-muted transition-[background-color,color] duration-[120ms] hover:text-text-primary sm:inline-flex"
+          className="hidden h-8 cursor-pointer items-center gap-2 rounded-md border border-border bg-subtle px-2.5 text-xs text-text-muted transition-colors duration-150 hover:border-border-strong hover:text-text-primary active:scale-[0.98] sm:inline-flex"
         >
           <Search size={13} />
           <span>Search…</span>
@@ -113,58 +90,20 @@ export default function Navbar() {
         <CommandPalette open={showPalette} onOpenChange={setShowPalette} />
 
         <button
+          type="button"
           onClick={() => setShowShortcuts(true)}
           title={`Keyboard shortcuts (? or ${isMacPlatform() ? 'Cmd' : 'Ctrl'})`}
           aria-label="Keyboard shortcuts"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 32,
-            height: 32,
-            borderRadius: 6,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-default)',
-            color: 'var(--text-secondary)',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = 'var(--text-primary)'
-            e.currentTarget.style.borderColor = 'var(--brand-primary)'
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = 'var(--text-secondary)'
-            e.currentTarget.style.borderColor = 'var(--border-default)'
-          }}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-subtle text-text-secondary transition-colors duration-150 hover:border-brand hover:text-text-primary active:scale-[0.97]"
         >
           <Keyboard size={15} />
         </button>
 
         <button
+          type="button"
           onClick={toggleTheme}
           aria-label="Toggle theme"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 32,
-            height: 32,
-            borderRadius: 6,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-default)',
-            color: 'var(--text-secondary)',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = 'var(--text-primary)'
-            e.currentTarget.style.borderColor = 'var(--brand-primary)'
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = 'var(--text-secondary)'
-            e.currentTarget.style.borderColor = 'var(--border-default)'
-          }}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-subtle text-text-secondary transition-colors duration-150 hover:border-brand hover:text-text-primary active:scale-[0.97]"
         >
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
         </button>
@@ -188,27 +127,14 @@ function UserMenu() {
   if (!user) return null
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="relative">
       <button
+        type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label="User menu"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 7,
-          background: 'var(--bg-subtle)',
-          border: '1px solid var(--border-default)',
-          borderRadius: 20,
-          cursor: 'pointer',
-          padding: '3px 8px 3px 4px',
-          transition: 'all 0.15s ease',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = 'var(--border-strong, var(--border-default))'
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = 'var(--border-default)'
-        }}
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        className="flex cursor-pointer items-center gap-[7px] rounded-full border border-border bg-subtle py-[3px] pl-1 pr-2 transition-colors duration-150 hover:border-border-strong active:scale-[0.98]"
       >
         <UserAvatar
           imageUrl={user.imageUrl}
@@ -216,121 +142,61 @@ function UserMenu() {
           size={24}
           shape="circle"
         />
-        <span
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 12,
-            fontWeight: 500,
-            color: 'var(--text-primary)',
-            maxWidth: 120,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
+        <span className="max-w-[120px] truncate font-mono text-xs font-medium text-text-primary">
           {user.username ? `@${user.username}` : user.firstName}
         </span>
-        <ChevronDown size={13} style={{ color: 'var(--text-muted)' }} />
+        <ChevronDown size={13} className="text-text-muted" />
       </button>
 
       {isOpen && (
         <>
           <div
             onClick={() => setIsOpen(false)}
-            style={{ position: 'fixed', inset: 0, zIndex: 90 }}
+            className="fixed inset-0 z-[90]"
           />
           <div
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: 'calc(100% + 8px)',
-              width: 230,
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)',
-              borderRadius: 10,
-              padding: '12px 14px',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
-              zIndex: 100,
-            }}
+            role="menu"
+            className="absolute right-0 top-[calc(100%+8px)] z-[100] w-[230px] rounded-[10px] border border-border bg-elevated px-3.5 py-3 shadow-[var(--shadow-md)]"
           >
-            <div style={{ marginBottom: 10, borderBottom: '1px solid var(--border-subtle)', paddingBottom: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: 13, color: 'var(--text-primary)' }}>
+            <div className="mb-2.5 border-b border-border-subtle pb-2">
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="font-sans text-[13px] font-semibold text-text-primary">
                   {user.fullName || user.username}
                 </div>
                 {user.role === 'admin' && (
-                  <span
-                    style={{
-                      padding: '2px 6px',
-                      borderRadius: 4,
-                      background: 'var(--status-warning-bg)',
-                      border: '1px solid rgba(245, 158, 11, 0.3)',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 10,
-                      fontWeight: 700,
-                      color: 'var(--status-warning)',
-                      textTransform: 'uppercase',
-                    }}
-                  >
+                  <span className="rounded border border-warning/30 bg-warning-bg px-1.5 py-0.5 font-mono text-xs font-semibold text-warning">
                     Admin
                   </span>
                 )}
               </div>
               {user.username && (
-                <div
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: 'var(--brand-primary)',
-                    marginTop: 2,
-                  }}
-                >
+                <div className="mt-0.5 font-mono text-xs font-semibold text-brand">
                   @{user.username}
                 </div>
               )}
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 3 }}>
+              <div className="mt-[3px] truncate font-mono text-xs text-text-muted">
                 {user.email}
               </div>
             </div>
 
             <Link
               to="/profile"
+              role="menuitem"
               onClick={() => setIsOpen(false)}
-              style={{
-                display: 'block',
-                padding: '6px 0',
-                fontFamily: 'var(--font-sans)',
-                fontSize: 13,
-                color: 'var(--text-secondary)',
-                textDecoration: 'none',
-              }}
+              className="block rounded-md px-1 py-1.5 font-sans text-[13px] text-text-secondary no-underline transition-colors duration-150 hover:bg-subtle hover:text-text-primary"
             >
-              Profile & Activity
+              Profile &amp; Activity
             </Link>
 
             <button
+              type="button"
+              role="menuitem"
               onClick={async () => {
                 setIsOpen(false)
                 await signOut()
                 navigate('/')
               }}
-              style={{
-                width: '100%',
-                textAlign: 'left',
-                marginTop: 6,
-                padding: '6px 0',
-                background: 'transparent',
-                border: 'none',
-                borderTop: '1px solid var(--border-subtle)',
-                fontFamily: 'var(--font-sans)',
-                fontSize: 13,
-                color: 'var(--status-danger)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
+              className="mt-1.5 flex w-full cursor-pointer items-center gap-1.5 border-0 border-t border-border-subtle bg-transparent px-1 py-1.5 text-left font-sans text-[13px] text-danger transition-colors duration-150 hover:rounded-b-md hover:bg-danger-bg"
             >
               <LogOut size={13} />
               <span>Sign Out</span>

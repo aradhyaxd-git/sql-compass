@@ -3,107 +3,73 @@ import { ArrowLeft, Shield } from 'lucide-react'
 
 export default function PrivacyPolicy() {
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg-canvas)',
-        color: 'var(--text-primary)',
-        padding: '48px 24px',
-      }}
-    >
-      <div style={{ maxWidth: 760, margin: '0 auto' }}>
+    <div className="min-h-dvh bg-canvas px-6 py-12 text-text-primary sm:py-16">
+      <div className="mx-auto max-w-3xl">
         <Link
           to="/"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            color: 'var(--brand-primary)',
-            textDecoration: 'none',
-            fontSize: 13,
-            fontFamily: 'var(--font-sans)',
-            marginBottom: 24,
-          }}
+          className="mb-8 inline-flex items-center gap-2 font-sans text-sm text-text-secondary no-underline transition-colors hover:text-brand"
         >
-          <ArrowLeft size={14} />
+          <ArrowLeft size={15} />
           <span>Back to SQL Compass</span>
         </Link>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              background: 'var(--brand-muted)',
-              border: '1px solid var(--brand-border)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--brand-primary)',
-            }}
-          >
-            <Shield size={20} />
+        <header className="border-b border-border pb-8">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-brand-border bg-brand-muted text-brand">
+              <Shield size={20} />
+            </div>
+            <h1 className="font-serif text-3xl leading-tight font-medium tracking-tight text-text-primary sm:text-4xl">
+              Privacy Policy
+            </h1>
           </div>
-          <h1
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 28,
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Privacy Policy
-          </h1>
-        </div>
+          <p className="mt-4 font-sans text-sm leading-relaxed text-text-muted">
+            Effective Date: October 2026
+          </p>
+          <p className="mt-2 font-sans text-[15px] leading-7 text-text-secondary">
+            This Privacy Policy explains how SQL Compass collects, uses, and protects your information.
+          </p>
+        </header>
 
-        <div
-          style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 12,
-            padding: '32px 28px',
-            lineHeight: 1.6,
-            fontFamily: 'var(--font-sans)',
-            fontSize: 14,
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <p style={{ marginBottom: 16 }}>
-            Effective Date: October 2026. This Privacy Policy explains how SQL Compass collects, uses, and protects your information.
-          </p>
+        <article className="divide-y divide-border font-sans text-[15px] leading-7 text-text-secondary">
+          <section className="py-8">
+            <h2 className="mb-3 font-display text-lg font-semibold tracking-tight text-text-primary">
+              1. Information We Collect
+            </h2>
+            <p className="mb-3">
+              When you sign in using Google OAuth 2.0 or credentials, we receive basic profile information: your name, email address, and profile picture URL. We store this strictly to identify your account and personalize your progress tracking.
+            </p>
+            <p>
+              We store execution queries, challenge completion status, and experience points (XP) to maintain your mission progress.
+            </p>
+          </section>
 
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: '24px 0 8px' }}>
-            1. Information We Collect
-          </h2>
-          <p style={{ marginBottom: 12 }}>
-            When you sign in using Google OAuth 2.0 or credentials, we receive basic profile information: your name, email address, and profile picture URL. We store this strictly to identify your account and personalize your progress tracking.
-          </p>
-          <p style={{ marginBottom: 12 }}>
-            We store execution queries, challenge completion status, and experience points (XP) to maintain your mission progress.
-          </p>
+          <section className="py-8">
+            <h2 className="mb-3 font-display text-lg font-semibold tracking-tight text-text-primary">
+              2. Token and Session Security
+            </h2>
+            <p>
+              SQL Compass does not store authentication session tokens in browser localStorage. Session tokens are transmitted exclusively via encrypted, HttpOnly, SameSite cookies to protect against cross-site scripting (XSS) and token theft.
+            </p>
+          </section>
 
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: '24px 0 8px' }}>
-            2. Token and Session Security
-          </h2>
-          <p style={{ marginBottom: 12 }}>
-            SQL Compass does not store authentication session tokens in browser localStorage. Session tokens are transmitted exclusively via encrypted, HttpOnly, SameSite cookies to protect against cross-site scripting (XSS) and token theft.
-          </p>
+          <section className="py-8">
+            <h2 className="mb-3 font-display text-lg font-semibold tracking-tight text-text-primary">
+              3. Third-Party Data Sharing
+            </h2>
+            <p>
+              We do not sell, rent, or share personal user data with third-party marketers or data brokers. Google OAuth tokens are validated server-side using Google Auth Library and are not exposed.
+            </p>
+          </section>
 
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: '24px 0 8px' }}>
-            3. Third-Party Data Sharing
-          </h2>
-          <p style={{ marginBottom: 12 }}>
-            We do not sell, rent, or share personal user data with third-party marketers or data brokers. Google OAuth tokens are validated server-side using Google Auth Library and are not exposed.
-          </p>
-
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: '24px 0 8px' }}>
-            4. Data Retention and Deletion
-          </h2>
-          <p style={{ marginBottom: 12 }}>
-            You may request complete account deletion or review of your stored data at any time by contacting our administrators.
-          </p>
-        </div>
+          <section className="py-8">
+            <h2 className="mb-3 font-display text-lg font-semibold tracking-tight text-text-primary">
+              4. Data Retention and Deletion
+            </h2>
+            <p>
+              You may request complete account deletion or review of your stored data at any time by contacting our administrators.
+            </p>
+          </section>
+        </article>
       </div>
     </div>
   )

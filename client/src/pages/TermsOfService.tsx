@@ -3,97 +3,61 @@ import { ArrowLeft, FileText } from 'lucide-react'
 
 export default function TermsOfService() {
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg-canvas)',
-        color: 'var(--text-primary)',
-        padding: '48px 24px',
-      }}
-    >
-      <div style={{ maxWidth: 760, margin: '0 auto' }}>
+    <div className="min-h-dvh bg-canvas px-6 py-12 text-text-primary sm:py-16">
+      <div className="mx-auto max-w-3xl">
         <Link
           to="/"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            color: 'var(--brand-primary)',
-            textDecoration: 'none',
-            fontSize: 13,
-            fontFamily: 'var(--font-sans)',
-            marginBottom: 24,
-          }}
+          className="mb-8 inline-flex items-center gap-2 font-sans text-sm text-text-secondary no-underline transition-colors hover:text-brand"
         >
-          <ArrowLeft size={14} />
+          <ArrowLeft size={15} />
           <span>Back to SQL Compass</span>
         </Link>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              background: 'var(--brand-muted)',
-              border: '1px solid var(--brand-border)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--brand-primary)',
-            }}
-          >
-            <FileText size={20} />
+        <header className="border-b border-border pb-8">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-brand-border bg-brand-muted text-brand">
+              <FileText size={20} />
+            </div>
+            <h1 className="font-serif text-3xl leading-tight font-medium tracking-tight text-text-primary sm:text-4xl">
+              Terms of Service
+            </h1>
           </div>
-          <h1
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 28,
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Terms of Service
-          </h1>
-        </div>
-
-        <div
-          style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 12,
-            padding: '32px 28px',
-            lineHeight: 1.6,
-            fontFamily: 'var(--font-sans)',
-            fontSize: 14,
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <p style={{ marginBottom: 16 }}>
-            Effective Date: October 2026. By accessing or using SQL Compass, you agree to these Terms of Service.
+          <p className="mt-4 font-sans text-sm leading-relaxed text-text-muted">
+            Effective Date: October 2026
           </p>
-
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: '24px 0 8px' }}>
-            1. Use of SQL Execution Sandbox
-          </h2>
-          <p style={{ marginBottom: 12 }}>
-            SQL Compass provides interactive query execution environments strictly for educational, learning, and interview preparation purposes. Automated abuse, denial of service attempts, or malicious exploits against the execution sandbox are strictly prohibited.
+          <p className="mt-2 font-sans text-[15px] leading-7 text-text-secondary">
+            By accessing or using SQL Compass, you agree to these Terms of Service.
           </p>
+        </header>
 
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: '24px 0 8px' }}>
-            2. Account Security and 2FA
-          </h2>
-          <p style={{ marginBottom: 12 }}>
-            Users are responsible for safeguarding their login credentials. We offer and strongly encourage enabling Time-Based One-Time Password (TOTP) two-factor authentication to secure administrative and developer accounts.
-          </p>
+        <article className="divide-y divide-border font-sans text-[15px] leading-7 text-text-secondary">
+          <section className="py-8">
+            <h2 className="mb-3 font-display text-lg font-semibold tracking-tight text-text-primary">
+              1. Use of SQL Execution Sandbox
+            </h2>
+            <p>
+              SQL Compass provides interactive query execution environments strictly for educational, learning, and interview preparation purposes. Automated abuse, denial of service attempts, or malicious exploits against the execution sandbox are strictly prohibited.
+            </p>
+          </section>
 
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: '24px 0 8px' }}>
-            3. Availability and Modifications
-          </h2>
-          <p style={{ marginBottom: 12 }}>
-            We reserve the right to update or modify features, challenge sets, and sandbox environments at any time to improve reliability and security.
-          </p>
-        </div>
+          <section className="py-8">
+            <h2 className="mb-3 font-display text-lg font-semibold tracking-tight text-text-primary">
+              2. Account Security and 2FA
+            </h2>
+            <p>
+              Users are responsible for safeguarding their login credentials. We offer and strongly encourage enabling Time-Based One-Time Password (TOTP) two-factor authentication to secure administrative and developer accounts.
+            </p>
+          </section>
+
+          <section className="py-8">
+            <h2 className="mb-3 font-display text-lg font-semibold tracking-tight text-text-primary">
+              3. Availability and Modifications
+            </h2>
+            <p>
+              We reserve the right to update or modify features, challenge sets, and sandbox environments at any time to improve reliability and security.
+            </p>
+          </section>
+        </article>
       </div>
     </div>
   )

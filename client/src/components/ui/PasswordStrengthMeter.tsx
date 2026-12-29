@@ -15,6 +15,14 @@ export interface PasswordStrengthResult {
   isValid: boolean
 }
 
+const SCORE_STYLES = {
+  0: { bar: 'bg-subtle border border-border', text: 'text-text-muted' },
+  1: { bar: 'bg-danger', text: 'text-danger' },
+  2: { bar: 'bg-warning', text: 'text-warning' },
+  3: { bar: 'bg-brand', text: 'text-brand' },
+  4: { bar: 'bg-online', text: 'text-online' },
+} as const
+
 export function evaluatePasswordStrength(password: string): PasswordStrengthResult {
   if (!password) {
     return {
@@ -91,6 +99,9 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
     return null
   }
 
+  const scoreKey = (result.score >= 0 && result.score <= 4 ? result.score : 0) as keyof typeof SCORE_STYLES
+  const tone = SCORE_STYLES[scoreKey]
+
   return (
     <div
       role="meter"
@@ -99,47 +110,26 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
       aria-valuemin={0}
       aria-valuemax={4}
       aria-valuetext={result.label || 'Empty'}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-        marginTop: 6,
-        marginBottom: 4,
-      }}
+      className="mb-1 mt-1.5 flex flex-col gap-2"
     >
       {/* Progress Track and Status Label */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ display: 'flex', gap: 4, flex: 1 }}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-1 gap-1">
           {[1, 2, 3, 4].map((step) => {
             const isFilled = result.score >= step
             return (
               <div
                 key={step}
-                style={{
-                  height: 4,
-                  flex: 1,
-                  borderRadius: 2,
-                  background: isFilled ? result.color : 'var(--bg-subtle)',
-                  border: isFilled ? 'none' : '1px solid var(--border-default)',
-                  transition: 'background-color 0.25s ease, border-color 0.25s ease',
-                }}
+                className={`h-1 flex-1 rounded-xs transition-[background-color,border-color] duration-250 ${
+                  isFilled ? tone.bar : 'border border-border bg-subtle'
+                }`}
               />
             )
           })}
         </div>
 
         <span
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            fontWeight: 600,
-            color: result.color,
-            textTransform: 'uppercase',
-            letterSpacing: '0.04em',
-            minWidth: 46,
-            textAlign: 'right',
-            transition: 'color 0.25s ease',
-          }}
+          className={`min-w-[52px] text-right font-mono text-xs font-semibold transition-colors duration-250 ${tone.text}`}
         >
           {result.label}
         </span>
@@ -147,39 +137,20 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
 
       {/* Dynamic Requirements Checklist */}
       {showRules && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-            gap: 4,
-            paddingTop: 4,
-          }}
-        >
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-1 pt-1">
           {result.rules.map((rule) => (
             <div
               key={rule.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                fontSize: 11,
-                fontFamily: 'var(--font-sans)',
-                color: rule.met ? 'var(--text-primary)' : 'var(--text-muted)',
-                transition: 'color 0.2s ease',
-              }}
+              className={`flex items-center gap-1.5 font-sans text-xs transition-colors duration-200 ${
+                rule.met ? 'text-text-primary' : 'text-text-muted'
+              }`}
             >
               {rule.met ? (
-                <Check size={12} color="var(--status-online)" strokeWidth={2.5} />
+                <Check size={12} className="shrink-0 text-online" strokeWidth={2.5} />
               ) : (
-                <X size={12} color="var(--text-muted)" strokeWidth={2} />
+                <X size={12} className="shrink-0 text-text-muted" strokeWidth={2} />
               )}
-              <span
-                style={{
-                  textDecoration: rule.met ? 'none' : 'none',
-                }}
-              >
-                {rule.label}
-              </span>
+              <span>{rule.label}</span>
             </div>
           ))}
         </div>

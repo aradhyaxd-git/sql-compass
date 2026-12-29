@@ -79,17 +79,7 @@ export const Modal: React.FC<ModalProps> = ({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 20,
-          }}
-        >
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-5">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -97,11 +87,7 @@ export const Modal: React.FC<ModalProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: DURATION.fast }}
             onClick={onClose}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(0, 0, 0, 0.55)',
-            }}
+            className="absolute inset-0 bg-black/55"
           />
 
           {/* Modal Content */}
@@ -114,38 +100,17 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: DURATION.base, ease: EASE_OUT }}
-            style={{
-              position: 'relative',
-              width: '100%',
-              maxWidth,
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)',
-              borderRadius: 12,
-              padding: '24px 28px',
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.24)',
-              zIndex: 1,
-            }}
+            style={{ maxWidth }}
+            className="relative z-[1] w-full rounded-xl border border-border bg-elevated px-7 py-6 shadow-[var(--shadow-lg)]"
           >
             {(title || showCloseButton) && (
               <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  justifyContent: 'space-between',
-                  gap: 16,
-                  marginBottom: description ? 6 : 20,
-                }}
+                className={`flex items-start justify-between gap-4 ${
+                  description ? 'mb-1.5' : 'mb-5'
+                }`}
               >
                 {title && (
-                  <h2
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontSize: 18,
-                      fontWeight: 700,
-                      color: 'var(--text-primary)',
-                      margin: 0,
-                    }}
-                  >
+                  <h2 className="m-0 font-display text-lg font-bold text-text-primary">
                     {title}
                   </h2>
                 )}
@@ -153,17 +118,8 @@ export const Modal: React.FC<ModalProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: 'var(--text-muted)',
-                      cursor: 'pointer',
-                      padding: 4,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderRadius: 6,
-                    }}
+                    aria-label="Close modal"
+                    className="flex cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-1 text-text-muted transition-colors duration-150 hover:bg-subtle hover:text-text-primary"
                   >
                     <X size={18} />
                   </button>
@@ -172,15 +128,7 @@ export const Modal: React.FC<ModalProps> = ({
             )}
 
             {description && (
-              <p
-                style={{
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 13,
-                  color: 'var(--text-muted)',
-                  margin: '0 0 20px 0',
-                  lineHeight: 1.45,
-                }}
-              >
+              <p className="mb-5 font-sans text-[13px] leading-[1.45] text-text-muted">
                 {description}
               </p>
             )}

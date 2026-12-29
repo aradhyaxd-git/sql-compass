@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Outlet, Navigate, useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import { Loader2, ArrowLeft } from 'lucide-react'
 import Needle from '@/components/mascot/Needle'
 import { toast } from 'sonner'
 import { useAuth, AuthLoginResponse } from '@/context/AuthContext'
@@ -19,7 +19,7 @@ export const AuthLayout: React.FC = () => {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
 
-  const [isExchangingCode, setIsExchangingCode] = useState(false)
+  const [settledOAuthCode, setSettledOAuthCode] = useState<string | null>(null)
   const [oauthError, setOauthError] = useState<string | null>(null)
   const [googleChallengeToken, setGoogleChallengeToken] = useState<string | null>(null)
   const [mfaState, setMfaState] = useState<{
@@ -34,47 +34,71 @@ export const AuthLayout: React.FC = () => {
   const oauthCode = searchParams.get('code')
   const hasHandledOAuthRef = useRef(false)
 
-  useEffect(() => {
-    if (oauthCode && !isSignedIn && !mfaState && !googleChallengeToken && !hasHandledOAuthRef.current) {
-      hasHandledOAuthRef.current = true
-      setIsExchangingCode(true)
-      setOauthError(null)
+  const isExchangingCode = Boolean(
+    oauthCode &&
+      !isSignedIn &&
+      !mfaState &&
+      !googleChallengeToken &&
+      settledOAuthCode !== oauthCode
+  )
 
-      handleOAuthCallback(oauthCode)
-        .then((res) => {
-          window.history.replaceState({}, '', window.location.pathname)
-          if (res.needsUsername && res.challengeToken) {
-            setGoogleChallengeToken(res.challengeToken)
-            setIsExchangingCode(false)
-          } else if (res.mfaRequired && res.challengeToken) {
-            setMfaState({
-              challengeToken: res.challengeToken,
-              isSetup: !!res.mfaSetupRequired,
-              qrCodeUrl: res.qrCodeUrl,
-              secret: res.secret,
-              email: res.email,
-              username: res.username,
-            })
-            setIsExchangingCode(false)
-          } else {
-            toast.success('Signed in with Google')
-            navigate('/dashboard', { replace: true })
-          }
-        })
-        .catch((err) => {
-          hasHandledOAuthRef.current = false
-          const msg = err instanceof Error ? err.message : String(err)
-          setOauthError(`Google authentication failed: ${msg}`)
-          setIsExchangingCode(false)
-        })
+  useEffect(() => {
+    if (
+      !oauthCode ||
+      isSignedIn ||
+      mfaState ||
+      googleChallengeToken ||
+      settledOAuthCode === oauthCode ||
+      hasHandledOAuthRef.current
+    ) {
+      return
     }
-  }, [oauthCode, isSignedIn, mfaState, googleChallengeToken, handleOAuthCallback, navigate])
+
+    hasHandledOAuthRef.current = true
+    let active = true
+
+    handleOAuthCallback(oauthCode)
+      .then((res) => {
+        if (!active) return
+        window.history.replaceState({}, '', window.location.pathname)
+        setOauthError(null)
+        setSettledOAuthCode(oauthCode)
+
+        if (res.needsUsername && res.challengeToken) {
+          setGoogleChallengeToken(res.challengeToken)
+        } else if (res.mfaRequired && res.challengeToken) {
+          setMfaState({
+            challengeToken: res.challengeToken,
+            isSetup: !!res.mfaSetupRequired,
+            qrCodeUrl: res.qrCodeUrl,
+            secret: res.secret,
+            email: res.email,
+            username: res.username,
+          })
+        } else {
+          toast.success('Signed in with Google')
+          navigate('/dashboard', { replace: true })
+        }
+      })
+      .catch((err: unknown) => {
+        if (!active) return
+        hasHandledOAuthRef.current = false
+        const msg = err instanceof Error ? err.message : String(err)
+        setSettledOAuthCode(oauthCode)
+        setOauthError(`Google authentication failed: ${msg}`)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [oauthCode, isSignedIn, mfaState, googleChallengeToken, settledOAuthCode, handleOAuthCallback, navigate])
 
   if (!isLoaded) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg-canvas)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-muted)' }}>
-          Loading authentication...
+      <div className="flex min-h-dvh items-center justify-center bg-canvas px-4">
+        <div className="flex items-center gap-2.5 font-mono text-xs text-text-muted">
+          <Loader2 size={14} className="animate-spin text-brand" />
+          <span>Loading authentication...</span>
         </div>
       </div>
     )
@@ -102,81 +126,36 @@ export const AuthLayout: React.FC = () => {
   }
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg-canvas)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '32px 16px',
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Background Ambience */}
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-canvas px-4 py-8">
+      {/* Subtle Ambient Glow */}
       <div
-        style={{
-          position: 'absolute',
-          top: '-20%',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '600px',
-          height: '600px',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, var(--brand-muted) 0%, transparent 70%)',
-          pointerEvents: 'none',
-          opacity: 0.6,
-        }}
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-48 left-1/2 h-[560px] w-[560px] -translate-x-1/2 rounded-full bg-brand-muted opacity-70 blur-3xl"
       />
 
       {/* Brand Header */}
       <Link
         to="/"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 10,
-          textDecoration: 'none',
-          marginBottom: 28,
-          zIndex: 1,
-        }}
+        className="relative z-10 mb-7 inline-flex items-center gap-2.5 rounded-md px-1 py-0.5 text-text-primary no-underline transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <Needle state="idle" size={26} />
-        <span
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 18,
-            fontWeight: 600,
-            color: 'var(--text-primary)',
-            letterSpacing: '-0.02em',
-          }}
-        >
+        <span className="font-display text-lg font-semibold tracking-tight text-text-primary">
           SQL Compass
         </span>
       </Link>
 
       {/* Main Outlet Container */}
-      <div style={{ width: '100%', maxWidth: 420, zIndex: 1 }}>
+      <div className="relative z-10 w-full max-w-[420px]">
         {oauthError && (
-          <div style={{ marginBottom: 16 }}>
+          <div className="mb-4">
             <Alert type="error" message={oauthError} onClose={() => setOauthError(null)} />
           </div>
         )}
 
         {isExchangingCode ? (
-          <div
-            style={{
-              padding: 40,
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)',
-              borderRadius: 12,
-              textAlign: 'center',
-            }}
-          >
-            <Loader2 size={32} className="animate-spin" style={{ color: 'var(--brand-primary)', margin: '0 auto 16px' }} />
-            <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
+          <div className="rounded-xl border border-border bg-card px-8 py-10 text-center">
+            <Loader2 size={28} className="mx-auto mb-4 animate-spin text-brand" />
+            <p className="font-sans text-sm text-text-secondary">
               Verifying Google account...
             </p>
           </div>
@@ -186,17 +165,13 @@ export const AuthLayout: React.FC = () => {
       </div>
 
       {/* Footer Navigation Link */}
-      <div style={{ marginTop: 24, textAlign: 'center', zIndex: 1 }}>
+      <div className="relative z-10 mt-6 text-center">
         <Link
           to="/"
-          style={{
-            fontFamily: 'var(--font-sans)',
-            fontSize: 12,
-            color: 'var(--text-muted)',
-            textDecoration: 'none',
-          }}
+          className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 font-sans text-xs text-text-muted no-underline transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          Back to SQL Compass
+          <ArrowLeft size={13} />
+          <span>Back to SQL Compass</span>
         </Link>
       </div>
 

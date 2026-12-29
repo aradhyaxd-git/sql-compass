@@ -13,6 +13,26 @@ interface ChooseUsernameModalProps {
   onCancel: () => void
 }
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null && 'response' in err) {
+    const res = err.response
+    if (typeof res === 'object' && res !== null && 'data' in res) {
+      const data = res.data
+      if (
+        typeof data === 'object' &&
+        data !== null &&
+        'message' in data &&
+        typeof data.message === 'string' &&
+        data.message
+      ) {
+        return data.message
+      }
+    }
+  }
+  if (err instanceof Error && err.message) return err.message
+  return fallback
+}
+
 export const ChooseUsernameModal: React.FC<ChooseUsernameModalProps> = ({
   isOpen,
   challengeToken,
@@ -50,8 +70,8 @@ export const ChooseUsernameModal: React.FC<ChooseUsernameModalProps> = ({
       const res = await setUsername(challengeToken, trimmed)
       toast.success('Username saved successfully')
       onSuccess(res)
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Failed to set username'
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, 'Failed to set username')
       setErrorMessage(msg)
       toast.error(msg)
     } finally {
@@ -64,10 +84,10 @@ export const ChooseUsernameModal: React.FC<ChooseUsernameModalProps> = ({
       isOpen={isOpen}
       onClose={onCancel}
       title="Choose Your Username"
-      description="Pick a unique developer handle for your SQL-Compass profile and challenge leaderboard."
+      description="Pick a unique developer handle for your SQL Compass profile and challenge leaderboard."
       maxWidth={400}
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {errorMessage && <Alert type="error" message={errorMessage} onClose={() => setErrorMessage(null)} />}
 
         <Input
@@ -82,27 +102,11 @@ export const ChooseUsernameModal: React.FC<ChooseUsernameModalProps> = ({
           disabled={isSubmitting}
         />
 
-        <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+        <div className="mt-1 flex gap-2.5">
           <button
             type="submit"
             disabled={isSubmitting || !username.trim()}
-            style={{
-              flex: 1,
-              padding: '10px 16px',
-              borderRadius: 8,
-              background: 'var(--brand-primary)',
-              border: 'none',
-              color: '#ffffff',
-              fontFamily: 'var(--font-sans)',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: isSubmitting || !username.trim() ? 'not-allowed' : 'pointer',
-              opacity: isSubmitting || !username.trim() ? 0.6 : 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-            }}
+            className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 font-sans text-[13px] font-semibold text-brand-on transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <span>Set Username</span>}
           </button>
@@ -111,17 +115,7 @@ export const ChooseUsernameModal: React.FC<ChooseUsernameModalProps> = ({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            style={{
-              padding: '10px 16px',
-              borderRadius: 8,
-              background: 'transparent',
-              border: '1px solid var(--border-default)',
-              color: 'var(--text-secondary)',
-              fontFamily: 'var(--font-sans)',
-              fontSize: 13,
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
+            className="cursor-pointer rounded-lg border border-border-strong bg-transparent px-4 py-2.5 font-sans text-[13px] font-medium text-text-secondary transition-colors hover:bg-subtle hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancel
           </button>

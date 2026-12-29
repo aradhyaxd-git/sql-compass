@@ -9,7 +9,12 @@ interface SuccessBannerProps {
   xpEarned?: number
 }
 
-export default function SuccessBanner({ rowCount, duration, verdict, xpEarned = 0 }: SuccessBannerProps) {
+export default function SuccessBanner({
+  rowCount,
+  duration,
+  verdict,
+  xpEarned = 0,
+}: SuccessBannerProps) {
   const isCorrect = verdict?.correct ?? true
 
   return (
@@ -18,90 +23,53 @@ export default function SuccessBanner({ rowCount, duration, verdict, xpEarned = 
         initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.2 }}
-        style={{
-          padding: '12px 18px',
-          background: isCorrect ? 'var(--status-online-bg)' : 'var(--status-warning-bg)',
-          borderBottom: isCorrect
-            ? '1px solid rgba(16, 185, 129, 0.3)'
-            : '1px solid rgba(245, 158, 11, 0.3)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-        }}
+        transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+        className={`flex items-center gap-3 border-b px-4 py-3 ${
+          isCorrect
+            ? 'border-online/30 bg-online-bg'
+            : 'border-warning/30 bg-warning-bg'
+        }`}
       >
         {isCorrect ? (
-          <CheckCircle2 size={18} color="var(--status-online)" style={{ flexShrink: 0 }} />
+          <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-online" />
         ) : (
-          <AlertTriangle size={18} color="var(--status-warning)" style={{ flexShrink: 0 }} />
+          <AlertTriangle className="h-4.5 w-4.5 shrink-0 text-warning" />
         )}
 
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
-                fontWeight: 700,
-                color: isCorrect ? 'var(--status-online)' : 'var(--status-warning)',
-                letterSpacing: '0.04em',
-              }}
+              className={`font-mono text-xs font-semibold tracking-wider uppercase ${
+                isCorrect ? 'text-online' : 'text-warning'
+              }`}
             >
-              {isCorrect ? 'CHALLENGE SOLVED' : 'OUTPUT MISMATCH'}
+              {isCorrect ? 'Challenge Solved' : 'Output Mismatch'}
             </span>
 
             {isCorrect && xpEarned > 0 && (
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: 'var(--status-xp)',
-                  background: 'var(--status-xp-bg)',
-                  padding: '2px 8px',
-                  borderRadius: 4,
-                }}
-              >
-                <Award size={12} />
-                +{xpEarned} XP EARNED
+              <span className="inline-flex items-center gap-1 rounded bg-xp-bg px-2 py-0.5 font-mono text-xs font-semibold text-xp tabular-nums">
+                <Award className="h-3.5 w-3.5" />+{xpEarned} XP Earned
               </span>
             )}
 
             {isCorrect && xpEarned === 0 && (
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 11,
-                  color: 'var(--text-muted)',
-                  background: 'var(--bg-subtle)',
-                  padding: '2px 8px',
-                  borderRadius: 4,
-                }}
-              >
+              <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs text-text-muted">
                 Already Solved
               </span>
             )}
 
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
+            <span className="font-mono text-xs text-text-muted tabular-nums">
               {rowCount} {rowCount === 1 ? 'row' : 'rows'} · {duration}ms
             </span>
           </div>
 
           {!isCorrect && verdict?.message && (
-            <div style={{
-              fontFamily: 'var(--font-sans)',
-              fontSize: 12,
-              color: 'var(--text-primary)',
-              marginTop: 4,
-              lineHeight: 1.5,
-            }}>
+            <div className="mt-1 font-sans text-xs leading-relaxed text-text-primary">
               {verdict.message}
               {verdict.diff && (
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-secondary)', marginLeft: 8 }}>
-                  [Expected {verdict.diff.expectedRowCount} rows, {verdict.diff.expectedColumnCount} cols]
+                <span className="ml-2 font-mono text-xs text-text-secondary tabular-nums">
+                  [Expected {verdict.diff.expectedRowCount} rows,{' '}
+                  {verdict.diff.expectedColumnCount} cols]
                 </span>
               )}
             </div>

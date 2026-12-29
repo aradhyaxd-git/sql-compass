@@ -5,8 +5,27 @@ import { toast } from 'sonner'
 import { useAuth } from '@/context/AuthContext'
 import Input from '@/components/ui/Input'
 import Alert from '@/components/ui/Alert'
-import Card from '@/components/ui/Card'
 import PasswordStrengthMeter from '@/components/ui/PasswordStrengthMeter'
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null && 'response' in err) {
+    const res = err.response
+    if (typeof res === 'object' && res !== null && 'data' in res) {
+      const data = res.data
+      if (
+        typeof data === 'object' &&
+        data !== null &&
+        'message' in data &&
+        typeof data.message === 'string' &&
+        data.message
+      ) {
+        return data.message
+      }
+    }
+  }
+  if (err instanceof Error && err.message) return err.message
+  return fallback
+}
 
 export const PasswordResetForm: React.FC = () => {
   const { requestPasswordReset, completePasswordReset } = useAuth()
@@ -37,9 +56,8 @@ export const PasswordResetForm: React.FC = () => {
       setChallengeToken(res.challengeToken)
       setStep('verify')
       toast.success('Account found. Enter your 2FA code to reset password.')
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Failed to initiate password reset'
-      setErrorMessage(msg)
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, 'Failed to initiate password reset'))
     } finally {
       setIsSubmitting(false)
     }
@@ -76,30 +94,20 @@ export const PasswordResetForm: React.FC = () => {
       await completePasswordReset(challengeToken, totpCode, newPassword)
       setStep('success')
       toast.success('Password reset successfully')
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Failed to reset password'
-      setErrorMessage(msg)
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, 'Failed to reset password'))
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <Card variant="elevated" padding="lg">
-      <div style={{ textAlign: 'center', marginBottom: 22 }}>
-        <h1
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 22,
-            fontWeight: 700,
-            color: 'var(--text-primary)',
-            letterSpacing: '-0.02em',
-            margin: '0 0 6px 0',
-          }}
-        >
+    <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
+      <div className="mb-5.5 text-center">
+        <h1 className="mb-1.5 font-display text-[22px] font-bold tracking-tight text-text-primary">
           {step === 'success' ? 'Password Reset' : 'Reset Password'}
         </h1>
-        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+        <p className="font-sans text-[13px] text-text-muted">
           {step === 'request'
             ? 'Enter your username or email address to begin 2FA-secured recovery.'
             : step === 'verify'
@@ -109,13 +117,13 @@ export const PasswordResetForm: React.FC = () => {
       </div>
 
       {errorMessage && (
-        <div style={{ marginBottom: 18 }}>
+        <div className="mb-4.5">
           <Alert type="error" message={errorMessage} onClose={() => setErrorMessage(null)} />
         </div>
       )}
 
       {step === 'request' && (
-        <form onSubmit={handleRequestSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form onSubmit={handleRequestSubmit} className="flex flex-col gap-4">
           <Input
             label="Username or Email"
             type="text"
@@ -131,24 +139,7 @@ export const PasswordResetForm: React.FC = () => {
           <button
             type="submit"
             disabled={isSubmitting || !username.trim()}
-            style={{
-              width: '100%',
-              padding: '11px 16px',
-              borderRadius: 8,
-              background: 'var(--brand-primary)',
-              border: 'none',
-              color: '#ffffff',
-              fontFamily: 'var(--font-sans)',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: isSubmitting || !username.trim() ? 'not-allowed' : 'pointer',
-              opacity: isSubmitting || !username.trim() ? 0.7 : 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              marginTop: 4,
-            }}
+            className="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 font-sans text-[13px] font-semibold text-brand-on transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? (
               <Loader2 size={16} className="animate-spin" />
@@ -163,7 +154,7 @@ export const PasswordResetForm: React.FC = () => {
       )}
 
       {step === 'verify' && (
-        <form onSubmit={handleVerifySubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form onSubmit={handleVerifySubmit} className="flex flex-col gap-3.5">
           <Input
             label="Authenticator Code"
             type="text"
@@ -174,11 +165,7 @@ export const PasswordResetForm: React.FC = () => {
             onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
             placeholder="000000"
             leftIcon={<KeyRound size={16} />}
-            style={{
-              letterSpacing: '0.2em',
-              textAlign: 'center',
-              fontSize: 16,
-            }}
+            className="text-center font-mono text-base tracking-[0.2em]"
             disabled={isSubmitting}
           />
 
@@ -206,27 +193,11 @@ export const PasswordResetForm: React.FC = () => {
             disabled={isSubmitting}
           />
 
-          <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+          <div className="mt-1.5 flex gap-2.5">
             <button
               type="submit"
               disabled={isSubmitting || totpCode.length !== 6 || !newPassword}
-              style={{
-                flex: 1,
-                padding: '11px 16px',
-                borderRadius: 8,
-                background: 'var(--brand-primary)',
-                border: 'none',
-                color: '#ffffff',
-                fontFamily: 'var(--font-sans)',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: isSubmitting || totpCode.length !== 6 || !newPassword ? 'not-allowed' : 'pointer',
-                opacity: isSubmitting || totpCode.length !== 6 || !newPassword ? 0.7 : 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
+              className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 font-sans text-[13px] font-semibold text-brand-on transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <span>Reset Password</span>}
             </button>
@@ -241,17 +212,7 @@ export const PasswordResetForm: React.FC = () => {
                 setErrorMessage(null)
               }}
               disabled={isSubmitting}
-              style={{
-                padding: '11px 16px',
-                borderRadius: 8,
-                background: 'transparent',
-                border: '1px solid var(--border-default)',
-                color: 'var(--text-secondary)',
-                fontFamily: 'var(--font-sans)',
-                fontSize: 13,
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
+              className="cursor-pointer rounded-lg border border-border-strong bg-transparent px-4 py-2.5 font-sans text-[13px] font-medium text-text-secondary transition-colors hover:bg-subtle hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
             >
               Back
             </button>
@@ -260,42 +221,18 @@ export const PasswordResetForm: React.FC = () => {
       )}
 
       {step === 'success' && (
-        <div style={{ textAlign: 'center', padding: '12px 0' }}>
-          <div
-            style={{
-              width: 50,
-              height: 50,
-              borderRadius: '50%',
-              background: 'rgba(34, 197, 94, 0.1)',
-              border: '1px solid rgba(34, 197, 94, 0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--status-success, #22c55e)',
-              margin: '0 auto 16px',
-            }}
-          >
+        <div className="py-3 text-center">
+          <div className="mx-auto mb-4 flex h-12.5 w-12.5 items-center justify-center rounded-full border border-brand-border bg-online-bg text-online">
             <CheckCircle2 size={26} />
           </div>
-          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-secondary)', marginBottom: 20 }}>
+          <p className="mb-5 font-sans text-[13px] text-text-secondary">
             Your credentials have been updated. You can now log into your account using your new password.
           </p>
 
           <button
             type="button"
             onClick={() => navigate('/auth/login')}
-            style={{
-              width: '100%',
-              padding: '11px 16px',
-              borderRadius: 8,
-              background: 'var(--brand-primary)',
-              border: 'none',
-              color: '#ffffff',
-              fontFamily: 'var(--font-sans)',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            className="w-full cursor-pointer rounded-lg bg-brand px-4 py-2.5 font-sans text-[13px] font-semibold text-brand-on transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             Go to Sign In
           </button>
@@ -304,25 +241,17 @@ export const PasswordResetForm: React.FC = () => {
 
       {/* Return to Sign In */}
       {step !== 'success' && (
-        <div style={{ marginTop: 22, textAlign: 'center' }}>
+        <div className="mt-5.5 text-center">
           <Link
             to="/auth/login"
-            style={{
-              fontFamily: 'var(--font-sans)',
-              fontSize: 13,
-              color: 'var(--text-muted)',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
+            className="inline-flex items-center gap-1.5 rounded-sm font-sans text-[13px] text-text-muted no-underline transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <ArrowLeft size={14} />
             <span>Return to Sign In</span>
           </Link>
         </div>
       )}
-    </Card>
+    </div>
   )
 }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Sun, Moon, ArrowLeft } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
@@ -26,51 +26,33 @@ export default function Playground() {
   const [tab, setTab] = useState('components')
   const [page, setPage] = useState(1)
 
-  useEffect(() => {
-    const id = 'warm-instrument-fonts'
-    if (!document.getElementById(id)) {
-      const link = document.createElement('link')
-      link.id = id
-      link.rel = 'stylesheet'
-      link.href =
-        'https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400..500&display=swap'
-      document.head.appendChild(link)
-    }
-  }, [])
-
   return (
-    <div
-      className="min-h-[100dvh] bg-canvas text-text-primary"
-      style={{
-        fontFamily: "'Geist', -apple-system, BlinkMacSystemFont, sans-serif",
-        fontSize: '15px',
-      }}
-    >
+    <div className="min-h-dvh bg-canvas font-sans text-[15px] text-text-primary">
       <div className="mx-auto max-w-[1160px] px-5 py-8 sm:py-12">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
           <div className="flex items-center gap-3">
             <Link
               to="/"
               aria-label="Back to home"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border-strong text-text-primary hover:bg-subtle"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border-strong text-text-primary transition-colors hover:bg-subtle"
             >
               <ArrowLeft size={16} />
             </Link>
             <Needle state={needleState} size={24} />
-            <span style={{ fontSize: '15px', fontWeight: 500 }}>SQL Compass · Design System Playground</span>
+            <span className="text-[15px] font-medium">SQL Compass · Design System Playground</span>
           </div>
 
           <div className="flex items-center gap-2">
             <Link
               to="/xray"
-              className="inline-flex h-9 items-center rounded-md border border-border-strong bg-card px-3 text-[13px] font-medium text-text-primary hover:bg-subtle"
+              className="inline-flex h-9 items-center rounded-md border border-border-strong bg-card px-3 text-[13px] font-medium text-text-primary transition-colors hover:bg-subtle"
             >
               Open X-ray
             </Link>
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-3 text-[13px] font-medium text-text-primary hover:bg-subtle"
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-3 text-[13px] font-medium text-text-primary transition-colors hover:bg-subtle"
             >
               {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
               <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
@@ -79,19 +61,10 @@ export default function Playground() {
         </div>
 
         <header className="mb-10">
-          <h1
-            style={{
-              fontFamily: "'Source Serif 4', Georgia, serif",
-              fontSize: '56px',
-              fontWeight: 450,
-              fontOpticalSizing: 'auto',
-              letterSpacing: '-0.01em',
-              lineHeight: 1.1,
-            }}
-          >
+          <h1 className="font-serif text-[44px] leading-[1.1] font-medium tracking-[-0.01em] text-text-primary sm:text-[56px]">
             Warm Instrument.
           </h1>
-          <p className="mt-3 max-w-[60ch] text-text-secondary" style={{ fontSize: '17px', lineHeight: 1.6 }}>
+          <p className="mt-3 max-w-[60ch] text-[17px] leading-[1.6] text-text-secondary">
             Living reference for SQL Compass tokens, the 5-size type scale (56 / 24 / 17 / 15 / 13), Needle states, LangGraph trace nodes, and UI primitives.
           </p>
         </header>
@@ -106,7 +79,7 @@ export default function Playground() {
           <TabsContent value="components" className="flex flex-col gap-10">
             {/* Buttons */}
             <section className="rounded-xl border border-border bg-card p-6">
-              <h2 className="mb-4 font-medium" style={{ fontSize: '24px' }}>Buttons</h2>
+              <h2 className="mb-4 font-display text-[24px] font-medium text-text-primary">Buttons</h2>
               <div className="flex flex-wrap items-center gap-3">
                 <Button variant="primary">Run query</Button>
                 <Button variant="secondary">Format</Button>
@@ -120,15 +93,15 @@ export default function Playground() {
 
             {/* Inputs & Badges */}
             <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="rounded-xl border border-border bg-card p-6 flex flex-col gap-4">
-                <h2 className="font-medium" style={{ fontSize: '24px' }}>Inputs</h2>
+              <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
+                <h2 className="font-display text-[24px] font-medium text-text-primary">Inputs</h2>
                 <Input label="Email address" placeholder="you@example.com" />
                 <Input label="Verification code" inputMode="numeric" placeholder="000 000" error="Enter all 6 digits." />
                 <Input label="Read-only" value="PostgreSQL AST sandbox" disabled />
               </div>
 
-              <div className="rounded-xl border border-border bg-card p-6 flex flex-col gap-4">
-                <h2 className="font-medium" style={{ fontSize: '24px' }}>Badges &amp; loader</h2>
+              <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
+                <h2 className="font-display text-[24px] font-medium text-text-primary">Badges &amp; loader</h2>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="brand">GROUP BY</Badge>
                   <Badge variant="success">Foundations</Badge>
@@ -146,7 +119,7 @@ export default function Playground() {
 
             {/* Table & Pagination */}
             <section className="rounded-xl border border-border bg-card p-6">
-              <h2 className="mb-4 font-medium" style={{ fontSize: '24px' }}>Table &amp; pagination</h2>
+              <h2 className="mb-4 font-display text-[24px] font-medium text-text-primary">Table &amp; pagination</h2>
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
@@ -177,40 +150,40 @@ export default function Playground() {
             </section>
           </TabsContent>
 
-          <TabsContent value="typography" className="rounded-xl border border-border bg-card p-6 flex flex-col gap-5">
+          <TabsContent value="typography" className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6">
             <div className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
-              <span style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: '56px', fontWeight: 450, lineHeight: 1.1, letterSpacing: '-0.01em' }}>
+              <span className="font-serif text-[44px] leading-[1.1] font-medium tracking-[-0.01em] text-text-primary sm:text-[56px]">
                 See what your query does.
               </span>
-              <span className="font-mono text-text-muted" style={{ fontSize: '13px' }}>56px</span>
+              <span className="shrink-0 font-mono text-[13px] text-text-muted">56px</span>
             </div>
             <div className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
-              <span style={{ fontSize: '24px', fontWeight: 500 }}>Top Customers by Revenue</span>
-              <span className="font-mono text-text-muted" style={{ fontSize: '13px' }}>24px</span>
+              <span className="font-display text-[24px] font-medium text-text-primary">Top Customers by Revenue</span>
+              <span className="shrink-0 font-mono text-[13px] text-text-muted">24px</span>
             </div>
             <div className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
-              <span className="text-text-secondary" style={{ fontSize: '17px', lineHeight: 1.6 }}>
+              <span className="text-[17px] leading-[1.6] text-text-secondary">
                 Step through logical execution order clause by clause with clear syntax highlighting.
               </span>
-              <span className="font-mono text-text-muted" style={{ fontSize: '13px' }}>17px</span>
+              <span className="shrink-0 font-mono text-[13px] text-text-muted">17px</span>
             </div>
             <div className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
-              <span className="font-mono" style={{ fontSize: '15px', lineHeight: 1.7 }}>
+              <span className="font-mono text-[15px] leading-[1.7] text-text-primary">
                 SELECT c.name, SUM(o.total_amount) FROM customers c;
               </span>
-              <span className="font-mono text-text-muted" style={{ fontSize: '13px' }}>15px</span>
+              <span className="shrink-0 font-mono text-[13px] text-text-muted">15px</span>
             </div>
             <div className="flex items-baseline justify-between gap-4">
-              <span className="text-text-secondary" style={{ fontSize: '13px' }}>
+              <span className="text-[13px] text-text-secondary">
                 Stage tabs, table headers, keycaps, and meta copy stay at 13px minimum.
               </span>
-              <span className="font-mono text-text-muted" style={{ fontSize: '13px' }}>13px</span>
+              <span className="shrink-0 font-mono text-[13px] text-text-muted">13px</span>
             </div>
           </TabsContent>
 
           <TabsContent value="needle" className="flex flex-col gap-6">
             <section className="rounded-xl border border-border bg-card p-6">
-              <h2 className="mb-4 font-medium" style={{ fontSize: '24px' }}>Needle states</h2>
+              <h2 className="mb-4 font-display text-[24px] font-medium text-text-primary">Needle states</h2>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 {(['idle', 'running', 'wrong', 'correct'] as NeedleState[]).map((s) => (
                   <button
@@ -222,18 +195,18 @@ export default function Playground() {
                     }`}
                   >
                     <Needle state={s} size={42} />
-                    <span className="font-mono" style={{ fontSize: '13px' }}>{s}</span>
+                    <span className="font-mono text-[13px] text-text-primary">{s}</span>
                   </button>
                 ))}
               </div>
             </section>
 
             <section className="rounded-xl border border-border bg-card p-6">
-              <h2 className="mb-2 font-medium" style={{ fontSize: '24px' }}>Real hintGraph.ts trace</h2>
-              <p className="mb-5 text-text-secondary" style={{ fontSize: '15px' }}>
+              <h2 className="mb-2 font-display text-[24px] font-medium text-text-primary">Real hintGraph.ts trace</h2>
+              <p className="mb-5 text-[15px] text-text-secondary">
                 Exact LangGraph node names from backend/src/graphs/hintGraph.ts.
               </p>
-              <div className="flex flex-wrap items-center gap-2 font-mono" style={{ fontSize: '13px' }}>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[13px]">
                 {TRACE_NODES.map((node, i) => (
                   <div key={node} className="flex items-center gap-2">
                     <span className="rounded-md border border-border-strong bg-subtle px-3 py-1.5 text-text-primary">
