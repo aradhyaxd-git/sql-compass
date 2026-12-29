@@ -337,18 +337,19 @@ export default function Profile() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>
-                EXPERIENCE PROGRESS
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, color: 'var(--text-muted)' }}>
+                Experience progress
               </span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600, color: 'var(--brand-primary)' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600, color: 'var(--brand-primary)', fontVariantNumeric: 'tabular-nums' }}>
                 {xpCurrentLevel} / {xpNextLevel} XP
               </span>
             </div>
-            <div style={{ height: 6, background: 'var(--bg-subtle)', borderRadius: 999, overflow: 'hidden' }}>
+            <div style={{ height: 6, background: 'var(--bg-subtle)', borderRadius: 3, overflow: 'hidden' }}>
               <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${xpProgress}%` }}
-                style={{ height: '100%', background: 'var(--brand-primary)', borderRadius: 999 }}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: Math.min(1, Math.max(0, xpProgress / 100)) }}
+                transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+                style={{ width: '100%', height: '100%', transformOrigin: 'left', background: 'var(--brand-primary)', borderRadius: 3 }}
               />
             </div>
           </div>
@@ -658,7 +659,7 @@ export default function Profile() {
               >
                 Execution History
               </h2>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
                 {attempts?.length ?? 0} total attempts
               </span>
             </div>
@@ -668,10 +669,8 @@ export default function Profile() {
                 {attempts.map((attempt) => {
                   const isSuccess = attempt.status === 'success'
                   return (
-                    <motion.div
+                    <div
                       key={attempt._id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
                       style={{
                         padding: '12px 16px',
                         background: 'var(--bg-card)',
@@ -725,13 +724,13 @@ export default function Profile() {
                             color: isSuccess ? 'var(--status-online)' : 'var(--status-danger)',
                           }}
                         >
-                          {isSuccess ? 'PASS' : 'FAIL'}
+                          {isSuccess ? 'Matched' : 'Differs'}
                         </span>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
                           {new Date(attempt.executedAt).toLocaleDateString()}
                         </span>
                       </div>
-                    </motion.div>
+                    </div>
                   )
                 })}
               </div>

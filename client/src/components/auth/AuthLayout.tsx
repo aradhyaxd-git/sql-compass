@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Outlet, Navigate, useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { Compass, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { BrandMark } from '@/components/landing/LandingNav'
 import { toast } from 'sonner'
 import { useAuth, AuthLoginResponse } from '@/context/AuthContext'
 import Alert from '@/components/ui/Alert'
@@ -142,30 +143,17 @@ export const AuthLayout: React.FC = () => {
           zIndex: 1,
         }}
       >
-        <div
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 8,
-            background: 'var(--brand-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#ffffff',
-          }}
-        >
-          <Compass size={22} />
-        </div>
+        <BrandMark />
         <span
           style={{
             fontFamily: 'var(--font-display)',
-            fontSize: 20,
-            fontWeight: 800,
+            fontSize: 18,
+            fontWeight: 600,
             color: 'var(--text-primary)',
-            letterSpacing: '-0.03em',
+            letterSpacing: '-0.02em',
           }}
         >
-          SQL-Compass
+          SQL Compass
         </span>
       </Link>
 
@@ -208,7 +196,7 @@ export const AuthLayout: React.FC = () => {
             textDecoration: 'none',
           }}
         >
-          Back to SQL-Compass Home
+          Back to SQL Compass
         </Link>
       </div>
 
