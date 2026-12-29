@@ -12,7 +12,6 @@ import AnimatedContent from '@/components/ui/AnimatedContent'
 import LandingHero from '@/components/landing/LandingHero'
 import LandingStackStrip from '@/components/landing/LandingStackStrip'
 import LandingBento from '@/components/landing/LandingBento'
-import LandingSandbox from '@/components/landing/LandingSandbox'
 import LandingProblems from '@/components/landing/LandingProblems'
 import LandingFaq from '@/components/landing/LandingFaq'
 import LandingClosing from '@/components/landing/LandingClosing'
@@ -37,6 +36,14 @@ export default function Landing() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [logoHover, setLogoHover] = useState(false)
   const [hoveredNav, setHoveredNav] = useState<string | null>(null)
+  const [scrolled, setScrolled] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     if (shouldReduceMotion) return undefined
@@ -65,10 +72,16 @@ export default function Landing() {
   })
 
   return (
-    <div className="min-h-[100dvh] bg-canvas text-text-primary transition-colors duration-200">
+    <div className="paper-grain min-h-[100dvh] bg-canvas text-text-primary transition-colors duration-200">
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
-      <header className="sticky top-0 z-40 border-b border-border bg-canvas/90 backdrop-blur-md">
+      <header
+        className={`sticky top-0 z-40 border-b backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-200 ${
+          scrolled
+            ? 'border-border-strong bg-canvas/95 shadow-[0_6px_24px_-16px_rgba(0,0,0,0.28)]'
+            : 'border-border bg-canvas/80'
+        }`}
+      >
         <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-4 px-5">
           <Link
             to="/"
@@ -196,9 +209,6 @@ export default function Landing() {
         </AnimatedContent>
         <AnimatedContent distance={28} duration={0.55} threshold={0.06} ease="power3.out">
           <LandingBento />
-        </AnimatedContent>
-        <AnimatedContent distance={28} duration={0.55} threshold={0.06} ease="power3.out">
-          <LandingSandbox />
         </AnimatedContent>
         <AnimatedContent distance={28} duration={0.55} threshold={0.06} ease="power3.out">
           <LandingProblems />

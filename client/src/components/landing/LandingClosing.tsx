@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useMotionValue, useScroll, useSpring, useTransform } from 'framer-motion'
 import { ArrowUpRight, Sun, Moon } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import Needle from '@/components/mascot/Needle'
@@ -13,30 +14,56 @@ interface LandingClosingProps {
 export default function LandingClosing({ isDark, isSignedIn }: LandingClosingProps) {
   const { toggleTheme } = useTheme()
   const [logoHover, setLogoHover] = useState(false)
+  const footerRef = useRef<HTMLElement>(null)
 
-  // Banknote engraving palette:
-  // Light: cobalt ink (#1E3D8F) on warm plain cream (#F2EAD6)
-  // Dark:  pale cobalt-silver ink (#92AEFA) on deep midnight slate (#0A0B10)
-  const paperBg = isDark ? '#0A0B10' : '#F2EAD6'
-  const inkColor = isDark ? '#92AEFA' : '#1E3D8F'
-  const headingColor = isDark ? '#F1F5FF' : '#152A63'
-  const bodyColor = isDark ? '#9AA6C4' : '#3C4866'
-  const borderColor = isDark ? 'rgba(146, 174, 250, 0.16)' : 'rgba(30, 61, 143, 0.18)'
+  // Gentle magnetic compass drift following horizontal cursor movement
+  const rawAngle = useMotionValue(24)
+  const needleAngle = useSpring(rawAngle, { stiffness: 90, damping: 18, mass: 0.7 })
+
+  // Subtle scroll-linked parallax across mountains and foreground dunes
+  const { scrollYProgress } = useScroll({
+    target: footerRef,
+    offset: ['start end', 'end end'],
+  })
+  const parallaxFar = useTransform(scrollYProgress, [0, 1], [10, 0])
+  const parallaxMid = useTransform(scrollYProgress, [0, 1], [18, 0])
+  const parallaxFront = useTransform(scrollYProgress, [0, 1], [26, 0])
+
+  // Refined archival engraving palette with restrained brass & slate-blue color accents:
+  // Light: Prussian slate ink (#243B53) on warm cream paper (#F5F3EE), antique brass (#9F7A3E)
+  // Dark:  cool slate-silver ink (#B8C7E0) on deep obsidian (#09090B), burnished brass (#D4B06A)
+  const paperBg = isDark ? '#09090B' : '#F5F3EE'
+  const inkColor = isDark ? '#A9BAD4' : '#243B53'
+  const accentColor = isDark ? '#D4B06A' : '#9F7A3E'
+  const washColor = isDark ? '#3B5980' : '#627D98'
+  const headingColor = isDark ? '#FAFAFA' : '#102A43'
+  const bodyColor = isDark ? '#9BA6B8' : '#486581'
+  const borderColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(36, 59, 83, 0.14)'
 
   return (
     <footer
+      ref={footerRef}
+      onMouseMove={(e) => {
+        const rect = footerRef.current?.getBoundingClientRect()
+        if (!rect) return
+        const ratio = (e.clientX - rect.left) / rect.width - 0.5
+        rawAngle.set(24 + ratio * 18)
+      }}
+      onMouseLeave={() => rawAngle.set(24)}
       style={
         {
           backgroundColor: paperBg,
           color: inkColor,
           borderTopColor: borderColor,
           '--engraving-paper': paperBg,
+          '--engraving-accent': accentColor,
+          '--engraving-wash': washColor,
         } as React.CSSProperties
       }
       className="relative overflow-hidden border-t transition-colors duration-200"
     >
       {/* Top plain paper band reserved cleanly for brand & footer links */}
-      <div className="relative z-10 mx-auto max-w-[1160px] px-5 pt-16 pb-8 sm:pt-20 sm:pb-10">
+      <div className="relative z-10 mx-auto max-w-[1160px] px-5 pt-16 pb-6 sm:pt-20 sm:pb-8">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
           {/* Brand column */}
           <div className="md:col-span-5">
@@ -84,22 +111,25 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
               </h3>
               <ul className="mt-4 space-y-2.5 text-[14px]" style={{ color: bodyColor }}>
                 <li>
-                  <Link to={isSignedIn ? '/dashboard' : '/auth/register'} className="transition-opacity hover:opacity-70">
+                  <Link
+                    to={isSignedIn ? '/dashboard' : '/auth/register'}
+                    className="link-underline transition-opacity hover:opacity-85"
+                  >
                     Start practising
                   </Link>
                 </li>
                 <li>
-                  <Link to="/dashboard" className="transition-opacity hover:opacity-70">
+                  <Link to="/dashboard" className="link-underline transition-opacity hover:opacity-85">
                     Challenges
                   </Link>
                 </li>
                 <li>
-                  <Link to="/xray" className="transition-opacity hover:opacity-70">
+                  <Link to="/xray" className="link-underline transition-opacity hover:opacity-85">
                     Query X-ray
                   </Link>
                 </li>
                 <li>
-                  <Link to="/profile" className="transition-opacity hover:opacity-70">
+                  <Link to="/profile" className="link-underline transition-opacity hover:opacity-85">
                     Progress
                   </Link>
                 </li>
@@ -120,12 +150,15 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
                   </a>
                 </li>
                 <li>
-                  <a href="#story-sandbox" className="transition-opacity hover:opacity-70">
-                    Safe Sandbox
+                  <a href="#problems" className="transition-opacity hover:opacity-70">
+                    Problem Bank
                   </a>
                 </li>
                 <li>
-                  <a href="#mcp" className="inline-flex items-center gap-1 transition-opacity hover:opacity-70">
+                  <a
+                    href="#mcp"
+                    className="inline-flex items-center gap-1 transition-opacity hover:opacity-70"
+                  >
                     <span>MCP Server</span>
                     <ArrowUpRight size={13} />
                   </a>
@@ -162,9 +195,14 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
         </div>
       </div>
 
-      {/* Wide banknote-style surveyor's landscape engraving (zero text/letters/numbers) */}
-      <div className="relative -mt-6 w-full sm:-mt-10">
-        <EngravingFooterArt />
+      {/* Wide banknote-style engraved mountains, dunes & magnetic compass */}
+      <div className="relative -mt-8 w-full sm:-mt-12">
+        <EngravingFooterArt
+          needleAngle={needleAngle}
+          parallaxFar={parallaxFar}
+          parallaxMid={parallaxMid}
+          parallaxFront={parallaxFront}
+        />
       </div>
     </footer>
   )

@@ -51,6 +51,11 @@ export default function LandingProblems() {
     return p.difficulty === filter
   })
 
+  const easyCount = filteredProblems.filter((p) => p.difficulty === 'easy').length
+  const mediumCount = filteredProblems.filter((p) => p.difficulty === 'medium').length
+  const hardCount = filteredProblems.filter((p) => p.difficulty === 'hard').length
+  const totalShown = Math.max(1, filteredProblems.length)
+
   return (
     <section id="problems" className="border-b border-border bg-canvas px-5 py-24 sm:py-28">
       <div className="mx-auto max-w-[1160px]">
@@ -81,8 +86,47 @@ export default function LandingProblems() {
             />
           </div>
 
-          {/* Crisp problem table */}
+          {/* Crisp problem table with live difficulty distribution strip */}
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] lg:col-span-9">
+            {/* Live visual breakdown bar */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-subtle/40 px-5 py-3">
+              <div className="flex items-center gap-4 font-mono text-[11.5px] tabular-nums">
+                <span className="inline-flex items-center gap-1.5 text-text-secondary">
+                  <span className="h-1.5 w-1.5 rounded-full bg-online" aria-hidden="true" />
+                  Easy <strong className="text-text-primary">{easyCount}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-text-secondary">
+                  <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />
+                  Medium <strong className="text-text-primary">{mediumCount}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-text-secondary">
+                  <span className="h-1.5 w-1.5 rounded-full bg-danger" aria-hidden="true" />
+                  Hard <strong className="text-text-primary">{hardCount}</strong>
+                </span>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="flex h-1.5 w-36 overflow-hidden rounded-full bg-border-subtle"
+              >
+                <motion.div
+                  animate={{ width: `${(easyCount / totalShown) * 100}%` }}
+                  transition={{ duration: 0.35, ease: EASE_OUT }}
+                  className="h-full bg-online"
+                />
+                <motion.div
+                  animate={{ width: `${(mediumCount / totalShown) * 100}%` }}
+                  transition={{ duration: 0.35, ease: EASE_OUT }}
+                  className="h-full bg-warning"
+                />
+                <motion.div
+                  animate={{ width: `${(hardCount / totalShown) * 100}%` }}
+                  transition={{ duration: 0.35, ease: EASE_OUT }}
+                  className="h-full bg-danger"
+                />
+              </div>
+            </div>
+
             <div className="flex items-center justify-between border-b border-border bg-subtle/60 px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.04em] text-text-muted uppercase">
               <div className="flex items-center gap-4">
                 <span className="w-8">#</span>
@@ -128,7 +172,7 @@ export default function LandingProblems() {
                         </span>
                         <span
                           className={cn(
-                            'w-16 text-right font-mono text-xs capitalize',
+                            'inline-flex w-16 items-center justify-end gap-1.5 font-mono text-xs capitalize',
                             p.difficulty === 'easy'
                               ? 'text-online'
                               : p.difficulty === 'medium'
@@ -136,6 +180,17 @@ export default function LandingProblems() {
                                 : 'text-danger'
                           )}
                         >
+                          <span
+                            className={cn(
+                              'h-1.5 w-1.5 rounded-full',
+                              p.difficulty === 'easy'
+                                ? 'bg-online'
+                                : p.difficulty === 'medium'
+                                  ? 'bg-warning'
+                                  : 'bg-danger'
+                            )}
+                            aria-hidden="true"
+                          />
                           {p.difficulty}
                         </span>
                         <ArrowRight
