@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import LatticeLoader from '@/components/ui/LatticeLoader'
 import { CheckCircle2, AlertCircle, Play, Download, ChevronDown, ChevronUp, Cpu, Info } from 'lucide-react'
 import type { QueryState } from '@/types/query.types'
 import { getRunShortcut } from '@/utils/platform'
@@ -77,22 +78,20 @@ function ExecutingState() {
       alignItems: 'center',
       justifyContent: 'center',
       height: '100%',
-      gap: 12,
       padding: 24,
-      fontFamily: 'var(--font-mono)',
       color: 'var(--brand-primary)',
     }}>
-      <div style={{ display: 'flex', gap: 4 }}>
-        {[0, 1, 2].map((i) => (
-          <motion.div
-            key={i}
-            animate={{ opacity: [0.3, 1, 0.3], scaleY: [0.6, 1, 0.6] }}
-            transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
-            style={{ width: 3, height: 16, borderRadius: 2, background: 'var(--brand-primary)' }}
-          />
-        ))}
-      </div>
-      <span style={{ fontSize: 12, letterSpacing: '0.04em' }}>Executing in sandbox...</span>
+      <LatticeLoader
+        status="working"
+        label="Running query"
+        doneLabel="Ran in"
+        errorLabel="Failed after"
+        pattern="orbit"
+        grid={3}
+        shape="round"
+        fontSize={13}
+        showTimer
+      />
     </div>
   )
 }

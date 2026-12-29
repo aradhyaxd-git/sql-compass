@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { HelpCircle, X, ChevronRight, Zap } from 'lucide-react'
+import { HelpCircle, X, ChevronRight } from 'lucide-react'
+import LatticeLoader from '@/components/ui/LatticeLoader'
 import type { HintData } from '@/types/query.types'
 
 interface HintPanelProps {
@@ -169,18 +170,19 @@ export default function HintPanel({ hintData, hint, isLoading, onRequest, onClea
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 0',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 12,
-              color: 'var(--text-secondary)',
-            }}
+            style={{ padding: '6px 0', color: 'var(--brand-primary)' }}
           >
-            <Zap size={14} color="var(--brand-primary)" className="animate-pulse" />
-            <span>Analyzing your query and generating step-by-step guidance...</span>
+            <LatticeLoader
+              status="working"
+              label="Generating hint"
+              doneLabel="Ready in"
+              errorLabel="Failed after"
+              pattern="orbit"
+              grid={3}
+              shape="round"
+              fontSize={13}
+              showTimer
+            />
           </motion.div>
         )}
 
