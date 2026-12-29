@@ -188,72 +188,8 @@ export const AuthLayout: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-1 items-center px-5 py-8 sm:px-8 lg:py-12">
-        <div className="grid w-full items-center gap-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16">
-          {/* Desktop Editorial Panel */}
-          <motion.div
-            initial={enterInitial}
-            animate={enterAnimate}
-            transition={{ duration: 0.4, ease: EASE_OUT }}
-            className="hidden lg:flex lg:flex-col lg:justify-center"
-          >
-            <div className="mb-5 inline-flex items-center gap-2 self-start rounded-full border border-border bg-card px-3 py-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
-              <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-text-secondary">
-                PostgreSQL 16 workspace
-              </span>
-            </div>
-
-            <p className="max-w-[14ch] font-serif text-[clamp(2.5rem,4vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.025em] text-text-primary">
-              See every clause run.
-            </p>
-
-            <p className="mt-4 max-w-[42ch] font-sans text-[15px] leading-[1.6] text-text-secondary">
-              Practice real SQL challenges in your browser with live EXPLAIN plans and graduated hints that guide you without spoiling the query.
-            </p>
-
-            {/* Quiet Query Preview Card */}
-            <div className="mt-8 max-w-[420px] overflow-hidden rounded-xl border border-border bg-card">
-              <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
-                  <span className="font-mono text-[11px] text-text-secondary">
-                    explain.sql
-                  </span>
-                </div>
-                <span className="font-mono text-[10px] font-medium tracking-[0.08em] text-brand">
-                  EXPLAIN ANALYZE
-                </span>
-              </div>
-
-              <pre className="overflow-x-auto px-4 py-4 font-mono text-[12.5px] leading-[1.65] text-text-secondary">
-                <code>
-                  <span className="text-brand">SELECT</span>{' '}
-                  <span className="text-text-primary">customer_id</span>,{' '}
-                  <span className="text-text-primary">total</span>
-                  {'\n'}
-                  <span className="text-brand">FROM</span>{' '}
-                  <span className="text-text-primary">orders</span>
-                  {'\n'}
-                  <span className="text-brand">WHERE</span>{' '}
-                  <span className="text-text-primary">status</span> ={' '}
-                  <span className="text-text-secondary">&apos;paid&apos;</span>
-                  {'\n'}
-                  <span className="text-brand">ORDER BY</span>{' '}
-                  <span className="text-text-primary">total</span>{' '}
-                  <span className="text-brand">DESC</span>{' '}
-                  <span className="text-brand">LIMIT</span>{' '}
-                  <span className="text-text-primary">10</span>;
-                </code>
-              </pre>
-
-              <div className="flex items-center justify-between border-t border-border-subtle px-4 py-2.5 font-mono text-[11px]">
-                <span className="text-text-secondary">Index Scan on orders_status_idx</span>
-                <span className="tabular-nums text-brand">0.42 ms</span>
-              </div>
-            </div>
-          </motion.div>
-
+      <main className="relative z-10 mx-auto flex w-full max-w-[460px] flex-1 flex-col items-center justify-center px-5 py-10 sm:py-14">
+        <div className="w-full">
           {/* Auth Card Column */}
           <motion.div
             initial={enterInitial}
