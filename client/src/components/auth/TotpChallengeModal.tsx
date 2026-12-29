@@ -28,10 +28,9 @@ export const TotpChallengeModal: React.FC<TotpChallengeModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (code.length !== 6) {
-      setErrorMessage('Please enter a 6-digit code.')
+  const submitCode = async (rawCode: string) => {
+    if (rawCode.length !== 6 || isSubmitting) {
+      if (rawCode.length !== 6) setErrorMessage('Please enter a 6-digit code.')
       return
     }
 
@@ -39,7 +38,7 @@ export const TotpChallengeModal: React.FC<TotpChallengeModalProps> = ({
     setErrorMessage(null)
 
     try {
-      await verify2FALogin(challengeToken, code)
+      await verify2FALogin(challengeToken, rawCode)
       toast.success('Signed in successfully')
       onSuccess()
     } catch (err: any) {
@@ -48,6 +47,19 @@ export const TotpChallengeModal: React.FC<TotpChallengeModalProps> = ({
       toast.error(msg)
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await submitCode(code)
+  }
+
+  const handleCodeChange = (raw: string) => {
+    const cleaned = raw.replace(/\D/g, '').slice(0, 6)
+    setCode(cleaned)
+    if (cleaned.length === 6) {
+      void submitCode(cleaned)
     }
   }
 
@@ -66,10 +78,17 @@ export const TotpChallengeModal: React.FC<TotpChallengeModalProps> = ({
           label="Verification Code"
           type="text"
           inputMode="numeric"
-          maxLength={6}
+          autoComplete="one-time-code"
           autoFocus
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          onChange={(e) => handleCodeChange(e.target.value)}
+          onPaste={(e) => {
+            const pasted = e.clipboardData.getData('text')
+            if (pasted) {
+              e.preventDefault()
+              handleCodeChange(pasted)
+            }
+          }}
           placeholder="000000"
           leftIcon={<KeyRound size={16} />}
           style={{

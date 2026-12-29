@@ -88,7 +88,7 @@ export default function Dashboard() {
               firstName={user?.firstName}
               username={user?.username}
               missionsCompleted={stats?.missionsCompleted ?? 0}
-              totalMissions={assignments?.length ?? 31}
+              totalMissions={assignments?.length ?? 0}
               totalXP={stats?.totalXP ?? 0}
             />
 

@@ -1,39 +1,16 @@
 import { useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { C, F, RankBadge } from './landingTokens'
+import { RANKS } from '@/constants/ranks'
 
-const RANKS_DATA = [
-  {
-    name: 'Explorer',
-    xp: '0',
-    desc: 'Just landed. First queries. Getting oriented.',
-    color: C.online,
-  },
-  {
-    name: 'Navigator',
-    xp: '500',
-    desc: 'Aggregations mastered. Joins in progress.',
-    color: C.signal,
-  },
-  {
-    name: 'Query Architect',
-    xp: '1,500',
-    desc: 'Subqueries, CTEs, complex logic.',
-    color: C.pLight,
-  },
-  {
-    name: 'Data Commander',
-    xp: '3,000',
-    desc: 'Window functions. Optimization. Deep queries.',
-    color: C.xp,
-  },
-  {
-    name: 'SQL Grandmaster',
-    xp: '6,000',
-    desc: 'The apex. Every SQL concept conquered.',
-    color: '#ff6b9d',
-  },
-]
+const RANK_COLORS = [C.online, C.signal, C.pLight, C.xp, '#ff6b9d']
+
+const RANKS_DATA = RANKS.map((r, i) => ({
+  name: r.name,
+  xp: r.minXP.toLocaleString('en-US'),
+  desc: r.desc,
+  color: RANK_COLORS[i],
+}))
 
 export default function RanksSection() {
   const ref = useRef(null)

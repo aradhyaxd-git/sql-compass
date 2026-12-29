@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { EditorState } from '@codemirror/state'
+import { EditorState, Prec } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view'
 import { defaultKeymap, historyKeymap, history } from '@codemirror/commands'
 import { sql } from '@codemirror/lang-sql'
@@ -16,7 +16,14 @@ interface SQLEditorProps {
 export default function SQLEditor({ value, onChange, onRun }: SQLEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
+  const onChangeRef = useRef(onChange)
+  const onRunRef = useRef(onRun)
   const { theme } = useTheme()
+
+  useEffect(() => {
+    onChangeRef.current = onChange
+    onRunRef.current = onRun
+  }, [onChange, onRun])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -25,7 +32,7 @@ export default function SQLEditor({ value, onChange, onRun }: SQLEditorProps) {
       {
         key: 'Mod-Enter',
         run: () => {
-          onRun?.()
+          onRunRef.current?.()
           return true
         },
       },
@@ -71,10 +78,10 @@ export default function SQLEditor({ value, onChange, onRun }: SQLEditorProps) {
       lineNumbers(),
       highlightActiveLine(),
       keymap.of([...defaultKeymap, ...historyKeymap]),
-      runKeymap,
+      Prec.highest(runKeymap),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
-          onChange(update.state.doc.toString())
+          onChangeRef.current(update.state.doc.toString())
         }
       }),
     ]

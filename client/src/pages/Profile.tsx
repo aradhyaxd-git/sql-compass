@@ -26,14 +26,9 @@ import Alert from '@/components/ui/Alert'
 import Input from '@/components/ui/Input'
 import { toast } from 'sonner'
 import { useUserStats, useAttemptHistory } from '@/hooks/useProfile'
+import { RANKS as SHARED_RANKS } from '@/constants/ranks'
 
-const RANKS = [
-  { label: 'Explorer', xpMin: 0 },
-  { label: 'Navigator', xpMin: 500 },
-  { label: 'Query Architect', xpMin: 1500 },
-  { label: 'Data Specialist', xpMin: 3000 },
-  { label: 'SQL Grandmaster', xpMin: 6000 },
-]
+const RANKS = SHARED_RANKS.map((r) => ({ label: r.name, xpMin: r.minXP }))
 
 function StatCard({ label, value, icon: Icon }: { label: string; value: string; icon: any }) {
   return (

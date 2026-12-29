@@ -126,7 +126,10 @@ export default function Attempt() {
           sql={sql}
           queryLoading={queryLoading}
           onFormat={handleFormat}
-          onReset={() => setSql('')}
+          onReset={() => {
+            setSql('')
+            reset()
+          }}
           onRun={handleRunQuery}
         />
 
@@ -155,7 +158,7 @@ export default function Attempt() {
 
             {/* SQL CodeMirror Editor */}
             <div style={{ flex: 1, overflow: 'hidden', borderBottom: '1px solid var(--border-default)' }}>
-              <SQLEditor value={sql} onChange={handleSqlChange} onRun={() => execute(sql)} />
+              <SQLEditor value={sql} onChange={handleSqlChange} onRun={handleRunQuery} />
             </div>
 
             {/* Query Results Table Console */}
