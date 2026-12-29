@@ -81,6 +81,7 @@ export const getAssignmentHint = async (req: Request, res: Response): Promise<vo
             studentQuery: queryStr,
             referenceSql: assignment.referenceSql,
             orderMatters: assignment.orderMatters ?? false,
+            level: requestedLevel,
           },
           { configurable: { thread_id: threadId } }
         )
