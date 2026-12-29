@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
-import Antigravity from '@/components/ui/Antigravity'
+import LaserFlow from '@/components/ui/LaserFlow'
 import Needle from '@/components/mascot/Needle'
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
@@ -14,41 +14,36 @@ interface LandingClosingProps {
 
 export default function LandingClosing({ isDark, isSignedIn }: LandingClosingProps) {
   const [ctaHover, setCtaHover] = useState(false)
+  const footerRef = useRef<HTMLElement>(null)
   const reduced = useReducedMotion()
 
   return (
-    <>
-      <section className="relative overflow-hidden border-t border-border bg-canvas px-5 py-24 sm:py-32">
-        <div
-          className="pointer-events-none absolute inset-0"
-          aria-hidden="true"
-          style={{
-            maskImage: 'radial-gradient(ellipse 80% 70% at 50% 60%, black 15%, transparent 80%)',
-            WebkitMaskImage: 'radial-gradient(ellipse 80% 70% at 50% 60%, black 15%, transparent 80%)',
-          }}
-        >
-          <Antigravity
-            lightMode={!isDark}
-            colors={
-              isDark
-                ? ['#E07A5F', '#FFFFFF', '#404040']
-                : ['#C2613F', '#141413', '#A8A29E']
-            }
-            colorMode="flow"
-            count={460}
-            magnetRadius={16}
-            ringRadius={14}
-            particleSize={0.85}
-            ambient={0.12}
-            opacity={isDark ? 0.36 : 0.22}
-            autoAnimate={true}
-            interactive={true}
-            clickRipple={true}
-            intro={false}
-          />
-        </div>
+    <div className="relative overflow-hidden border-t border-border bg-canvas">
+      {/* Ambient LaserFlow landing softly on the footer edge */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        <LaserFlow
+          surfaceRef={footerRef}
+          beamPosition={0.5}
+          color={isDark ? '#E07A5F' : '#C2613F'}
+          theme={isDark ? 'dark' : 'light'}
+          intensity={isDark ? 1.05 : 0.65}
+          beamWidth={1.15}
+          flare={1.25}
+          spread={1.9}
+          spill={0.4}
+          fog={0.18}
+          dust={0.95}
+          streaks={1.1}
+          dots={0.65}
+          pulse={1.0}
+          speed={1.0}
+          mouseInteraction={true}
+          intro={false}
+        />
+      </div>
 
-        <div className="relative z-10 mx-auto flex max-w-[1160px] flex-col items-center text-center">
+      <section className="relative z-10 px-5 py-24 sm:py-32">
+        <div className="mx-auto flex max-w-[1160px] flex-col items-center text-center">
           <motion.div
             initial={reduced ? false : { opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -56,7 +51,7 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
             transition={{ duration: 0.42, ease: EASE_OUT }}
             className="flex flex-col items-center"
           >
-            <h2 className="max-w-[18ch] font-serif text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.022em] text-text-primary">
+            <h2 className="hero-shine-text max-w-[18ch] font-serif text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.022em]">
               Write better SQL by seeing it run.
             </h2>
 
@@ -69,7 +64,7 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
                 to={isSignedIn ? '/dashboard' : '/auth/register'}
                 onMouseEnter={() => setCtaHover(true)}
                 onMouseLeave={() => setCtaHover(false)}
-                className="group inline-flex h-11 items-center gap-2 rounded-[10px] bg-cta px-6 text-sm font-semibold text-cta-fg transition-[background-color,transform] duration-150 hover:bg-cta-hover active:scale-[0.97]"
+                className="btn-sheen group inline-flex h-11 items-center gap-2 rounded-[10px] bg-cta px-6 text-sm font-semibold text-cta-fg transition-[background-color,transform] duration-150 hover:bg-cta-hover active:scale-[0.97]"
               >
                 <span>Start practising</span>
                 <ArrowRight
@@ -79,7 +74,7 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
               </Link>
               <Link
                 to="/dashboard"
-                className="inline-flex h-11 items-center rounded-[10px] border border-border-strong bg-canvas/90 px-6 text-sm font-medium text-text-primary backdrop-blur-sm transition-[background-color,border-color,transform] duration-150 hover:border-brand/50 hover:bg-subtle active:scale-[0.97]"
+                className="btn-sheen inline-flex h-11 items-center rounded-[10px] border border-border-strong bg-canvas/90 px-6 text-sm font-medium text-text-primary backdrop-blur-sm transition-[background-color,border-color,transform] duration-150 hover:border-brand/50 hover:bg-subtle active:scale-[0.97]"
               >
                 Browse 39 problems
               </Link>
@@ -88,7 +83,7 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
         </div>
       </section>
 
-      <footer className="border-t border-border bg-card">
+      <footer ref={footerRef} className="relative z-10 border-t border-border bg-card/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-6 px-5 py-9">
           <Link
             to="/"
@@ -125,6 +120,6 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
           <span className="font-mono text-xs text-text-muted">PostgreSQL 16</span>
         </div>
       </footer>
-    </>
+    </div>
   )
 }

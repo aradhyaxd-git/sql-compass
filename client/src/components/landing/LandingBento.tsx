@@ -10,6 +10,7 @@ import {
 } from 'framer-motion'
 import { CheckCircle2, AlertCircle, Copy, Check, Terminal, ShieldCheck, ArrowRight } from 'lucide-react'
 import Needle from '@/components/mascot/Needle'
+import ThoughtLine from '@/components/ui/ThoughtLine'
 import { cn } from '@/lib/cn'
 
 const SPRING = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 }
@@ -546,6 +547,26 @@ export default function LandingBento() {
                       )
                     })}
                   </div>
+                </div>
+
+                {/* Live ThoughtLine reasoning trace for Get Hint */}
+                <div className="rounded-xl border border-border bg-input px-4 py-3">
+                  <ThoughtLine
+                    working={!pauseTrace && stepIdx < AGENT_STEPS.length - 1}
+                    label="Drafting safe hint…"
+                    doneLabel="Leak-checked in"
+                    glyph="dot"
+                    glyphColor="var(--brand-primary)"
+                    color="var(--text-primary)"
+                    fontSize={13}
+                    steps={AGENT_STEPS.slice(0, stepIdx + 1).map(
+                      (step) => `${step.node} — ${step.status}`
+                    )}
+                    collapsible={true}
+                    collapseOnSettle={false}
+                    showTimer={true}
+                    elapsed={(stepIdx + 1) * 0.2}
+                  />
                 </div>
 
                 {/* Interactive hint level drawer */}

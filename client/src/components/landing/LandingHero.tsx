@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { ArrowRight, Layers, Cpu, ShieldCheck } from 'lucide-react'
-import Antigravity from '@/components/ui/Antigravity'
+import LaserFlow from '@/components/ui/LaserFlow'
 import StarBorder from '@/components/ui/StarBorder'
 import QueryXRay from '@/components/xray/QueryXRay'
 
@@ -39,6 +39,7 @@ interface LandingHeroProps {
 
 export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
   const xrayContainerRef = useRef<HTMLDivElement>(null)
+  const xraySurfaceRef = useRef<HTMLDivElement>(null)
   const shouldReduceMotion = useReducedMotion()
 
   const { scrollYProgress } = useScroll({
@@ -46,12 +47,12 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
     offset: ['start end', 'center center'],
   })
 
-  const xrayScale = useTransform(scrollYProgress, [0, 1], [0.965, 1])
-  const xrayY = useTransform(scrollYProgress, [0, 1], [26, 0])
+  const xrayScale = useTransform(scrollYProgress, [0, 1], [0.97, 1])
+  const xrayY = useTransform(scrollYProgress, [0, 1], [22, 0])
 
   return (
     <section className="relative overflow-hidden bg-canvas px-5 pt-20 pb-20 sm:pt-28 sm:pb-28">
-      {/* Architectural grid background */}
+      {/* Subtle architectural grid backdrop */}
       <div
         className="hero-grid-bg pointer-events-none absolute inset-0"
         aria-hidden="true"
@@ -61,43 +62,25 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
         }}
       />
 
-      {/* Ambient copper horizon light behind the hero workbench */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-[26%] mx-auto h-[420px] max-w-[980px] rounded-full blur-[120px]"
-        aria-hidden="true"
-        style={{
-          background: isDark
-            ? 'radial-gradient(circle, rgba(224,122,95,0.22) 0%, rgba(224,122,95,0.06) 45%, transparent 72%)'
-            : 'radial-gradient(circle, rgba(194,97,63,0.14) 0%, rgba(194,97,63,0.04) 48%, transparent 75%)',
-        }}
-      />
-
-      {/* Seamless radial Antigravity particle field */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden="true"
-        style={{
-          maskImage: 'radial-gradient(ellipse 92% 72% at 50% 24%, black 22%, transparent 82%)',
-          WebkitMaskImage: 'radial-gradient(ellipse 92% 72% at 50% 24%, black 22%, transparent 82%)',
-        }}
-      >
-        <Antigravity
-          lightMode={!isDark}
-          colors={
-            isDark
-              ? ['#E07A5F', '#FFFFFF', '#525252']
-              : ['#C2613F', '#141413', '#9A968E']
-          }
-          colorMode="flow"
-          count={900}
-          magnetRadius={19}
-          ringRadius={17}
-          particleSize={0.95}
-          ambient={0.14}
-          opacity={isDark ? 0.56 : 0.34}
-          autoAnimate={true}
-          interactive={true}
-          clickRipple={true}
+      {/* Signature LaserFlow WebGL2 beam landing on the QueryXRay surface */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        <LaserFlow
+          surfaceRef={xraySurfaceRef}
+          beamPosition={0.62}
+          color={isDark ? '#E07A5F' : '#C2613F'}
+          theme={isDark ? 'dark' : 'light'}
+          intensity={isDark ? 1.55 : 0.95}
+          beamWidth={1.35}
+          flare={1.45}
+          spread={1.65}
+          spill={1.05}
+          fog={0.22}
+          dust={1.35}
+          streaks={1.4}
+          dots={0.85}
+          pulse={1.25}
+          speed={1.25}
+          mouseInteraction={true}
           intro={true}
         />
       </div>
@@ -161,8 +144,8 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
           </Link>
         </motion.div>
 
-        {/* Hero live QueryXRay wrapped in animated orbiting copper border beam */}
-        <div id="story-xray" ref={xrayContainerRef} className="mt-14 text-left">
+        {/* Live QueryXRay — target surface for LaserFlow beam spill */}
+        <div id="story-xray" ref={xrayContainerRef} className="mt-16 text-left">
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -174,9 +157,12 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
                   ? undefined
                   : { scale: xrayScale, y: xrayY, transformOrigin: '50% 0%' }
               }
-              className="beam-frame will-change-transform shadow-[0_28px_80px_-28px_rgba(0,0,0,0.62)]"
+              className="will-change-transform"
             >
-              <div className="overflow-hidden rounded-[17px] bg-canvas">
+              <div
+                ref={xraySurfaceRef}
+                className="overflow-hidden rounded-[18px] border border-border-strong/70 bg-canvas shadow-[0_28px_80px_-28px_rgba(0,0,0,0.65)]"
+              >
                 <QueryXRay />
               </div>
             </motion.div>
@@ -196,7 +182,7 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
               <a
                 key={step.num}
                 href={step.href}
-                className="group flex items-start gap-3.5 rounded-xl border border-border bg-card/70 px-4 py-3.5 backdrop-blur-sm transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-brand-border hover:bg-card"
+                className="group flex items-start gap-3.5 rounded-xl border border-border bg-card/80 px-4 py-3.5 backdrop-blur-sm transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-brand-border hover:bg-card"
               >
                 <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-elevated text-brand transition-colors group-hover:border-brand-border group-hover:bg-brand-muted">
                   <Icon size={15} />
@@ -206,7 +192,7 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
                     <span className="font-mono text-[11px] text-text-muted tabular-nums">
                       {step.num}
                     </span>
-                    <span className="text-[13.5px] font-semibold text-text-primary group-hover:text-brand transition-colors">
+                    <span className="text-[13.5px] font-semibold text-text-primary transition-colors group-hover:text-brand">
                       {step.title}
                     </span>
                   </div>
