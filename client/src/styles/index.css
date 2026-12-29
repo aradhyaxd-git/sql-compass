@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400..500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400..500&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
@@ -11,142 +11,138 @@
   --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Warm Instrument — Light */
-  --bg-canvas: #F7F3EC;
-  --bg-card: #FFFDF8;
-  --bg-subtle: #F2EDE4;
-  --bg-elevated: #EFEAE1;
-  --bg-panel: #FFFDF8;
-  --bg-input: #FFFDF8;
+  /* Crisp Pure White Light Mode */
+  --bg-canvas: #FFFFFF;
+  --bg-card: #F6F7F9;
+  --bg-subtle: #ECEFF3;
+  --bg-elevated: #FFFFFF;
+  --bg-panel: #F6F7F9;
+  --bg-input: #FFFFFF;
 
-  --border-subtle: rgba(28, 25, 21, 0.06);
-  --border-default: rgba(28, 25, 21, 0.11);
-  --border-strong: rgba(28, 25, 21, 0.22);
-  --border-active: #0B7268;
+  --border-subtle: rgba(15, 20, 25, 0.06);
+  --border-default: rgba(15, 20, 25, 0.1);
+  --border-strong: rgba(15, 20, 25, 0.16);
+  --border-active: #0F766E;
 
-  --text-primary: #1C1915;
-  --text-secondary: #4A443B;
-  --text-muted: #5C554B;
-  --text-subtle: #6E665A;
+  --text-primary: #0F1419;
+  --text-secondary: #4A5464;
+  --text-muted: #5B6472;
+  --text-subtle: #6E7785;
 
-  --cta-bg: #0B7268;
-  --cta-hover: #095C54;
-  --cta-fg: #FFFDF8;
+  --cta-bg: #0F1419;
+  --cta-hover: #252C36;
+  --cta-fg: #FFFFFF;
 
-  --brand-primary: #0B7268;
-  --brand-hover: #095C54;
-  --brand-on-primary: #FFFDF8;
-  --brand-light: rgba(11, 114, 104, 0.1);
-  --brand-muted: rgba(11, 114, 104, 0.08);
-  --brand-border: rgba(11, 114, 104, 0.28);
+  --brand-primary: #0F766E;
+  --brand-hover: #0D5E58;
+  --brand-on-primary: #FFFFFF;
+  --brand-light: rgba(15, 118, 110, 0.1);
+  --brand-muted: rgba(15, 118, 110, 0.08);
+  --brand-border: rgba(15, 118, 110, 0.25);
 
-  --status-online: #0B7268;
-  --status-online-bg: rgba(11, 114, 104, 0.1);
-  --status-success: #0B7268;
-  --status-warning: #8A5708;
-  --status-warning-bg: rgba(138, 87, 8, 0.1);
-  --status-danger: #B23A2A;
-  --status-danger-bg: rgba(178, 58, 42, 0.1);
-  --status-xp: #8A5708;
-  --status-xp-bg: rgba(138, 87, 8, 0.1);
+  --status-online: #0F766E;
+  --status-online-bg: rgba(15, 118, 110, 0.1);
+  --status-success: #0F766E;
+  --status-warning: #B45309;
+  --status-warning-bg: rgba(180, 83, 9, 0.1);
+  --status-danger: #BE123C;
+  --status-danger-bg: rgba(190, 18, 60, 0.09);
+  --status-xp: #B45309;
+  --status-xp-bg: rgba(180, 83, 9, 0.1);
 
-  --xi-canvas: #F7F3EC;
-  --xi-surface: #FFFDF8;
-  --xi-elevated: #F2EDE4;
-  --xi-recessed: #EFEAE1;
-  --xi-text: #1C1915;
-  --xi-secondary: #4A443B;
-  --xi-muted: #5C554B;
-  --xi-accent: #0B7268;
-  --xi-accent-soft: rgba(11, 114, 104, 0.1);
-  --xi-kw: #0B7268;
-  --xi-fn: #8A5708;
-  --xi-str: #166534;
-  --xi-num: #B23A2A;
-  --xi-error: #B23A2A;
-  --xi-error-soft: rgba(178, 58, 42, 0.1);
-  --xi-rule: rgba(28, 25, 21, 0.11);
-  --xi-rule-strong: rgba(28, 25, 21, 0.22);
-  --xi-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --xi-shadow-panel: 0 14px 36px -14px rgba(28, 25, 21, 0.16), 0 2px 6px rgba(28, 25, 21, 0.06);
-  --xi-shadow-recessed: inset 0 1px 2px rgba(28, 25, 21, 0.08);
-  --xi-grid: rgba(28, 25, 21, 0.035);
-  --hero-glow: radial-gradient(60% 55% at 50% 42%, rgba(11, 114, 104, 0.12), rgba(138, 87, 8, 0.05) 50%, transparent 72%);
+  --xi-canvas: #FFFFFF;
+  --xi-surface: #FFFFFF;
+  --xi-elevated: #F6F7F9;
+  --xi-recessed: #F4F6F8;
+  --xi-text: #0F1419;
+  --xi-secondary: #4A5464;
+  --xi-muted: #5B6472;
+  --xi-accent: #0F766E;
+  --xi-accent-soft: rgba(15, 118, 110, 0.1);
+  --xi-kw: #0F766E;
+  --xi-fn: #B45309;
+  --xi-str: #15803D;
+  --xi-num: #BE123C;
+  --xi-error: #BE123C;
+  --xi-error-soft: rgba(190, 18, 60, 0.09);
+  --xi-rule: rgba(15, 20, 25, 0.1);
+  --xi-rule-strong: rgba(15, 20, 25, 0.16);
+  --xi-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --xi-shadow-panel: 0 20px 50px -18px rgba(15, 20, 25, 0.16), 0 2px 6px rgba(15, 20, 25, 0.05);
+  --xi-shadow-recessed: inset 0 1px 2px rgba(15, 20, 25, 0.06);
 
-  --shadow-sm: 0 1px 2px rgba(28, 25, 21, 0.06);
-  --shadow-md: 0 8px 24px -8px rgba(28, 25, 21, 0.14);
-  --shadow-lg: 0 18px 44px -14px rgba(28, 25, 21, 0.2);
+  --shadow-sm: 0 1px 2px rgba(15, 20, 25, 0.05);
+  --shadow-md: 0 10px 28px -10px rgba(15, 20, 25, 0.12);
+  --shadow-lg: 0 24px 60px -18px rgba(15, 20, 25, 0.18);
 }
 
 [data-theme='dark'],
 .dark {
   color-scheme: dark;
 
-  /* Warm Instrument — Dark (default) */
-  --bg-canvas: #100E0C;
-  --bg-card: #181512;
-  --bg-subtle: #211D19;
-  --bg-elevated: #211D19;
-  --bg-panel: #181512;
-  --bg-input: #0C0A09;
+  /* Crisp Obsidian-Graphite Dark Mode */
+  --bg-canvas: #0B0D10;
+  --bg-card: #12151B;
+  --bg-subtle: #191D26;
+  --bg-elevated: #1D222C;
+  --bg-panel: #12151B;
+  --bg-input: #0D1015;
 
-  --border-subtle: rgba(244, 239, 230, 0.06);
-  --border-default: rgba(244, 239, 230, 0.11);
-  --border-strong: rgba(244, 239, 230, 0.22);
-  --border-active: #3FD0B6;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-active: #2DD4BF;
 
-  --text-primary: #F4EFE6;
-  --text-secondary: #C8BFAF;
-  --text-muted: #A69D8F;
-  --text-subtle: #948B7E;
+  --text-primary: #F5F7FA;
+  --text-secondary: #A6B0BF;
+  --text-muted: #8B95A5;
+  --text-subtle: #6B7485;
 
-  --cta-bg: #3FD0B6;
-  --cta-hover: #5DE0C9;
-  --cta-fg: #0D1614;
+  --cta-bg: #FFFFFF;
+  --cta-hover: #E5E9F0;
+  --cta-fg: #0B0D10;
 
-  --brand-primary: #3FD0B6;
-  --brand-hover: #5DE0C9;
-  --brand-on-primary: #0D1614;
-  --brand-light: rgba(63, 208, 182, 0.13);
-  --brand-muted: rgba(63, 208, 182, 0.1);
-  --brand-border: rgba(63, 208, 182, 0.3);
+  --brand-primary: #2DD4BF;
+  --brand-hover: #5EEAD4;
+  --brand-on-primary: #042F2E;
+  --brand-light: rgba(45, 212, 191, 0.13);
+  --brand-muted: rgba(45, 212, 191, 0.1);
+  --brand-border: rgba(45, 212, 191, 0.3);
 
-  --status-online: #3FD0B6;
-  --status-online-bg: rgba(63, 208, 182, 0.12);
-  --status-success: #3FD0B6;
-  --status-warning: #E9B25F;
-  --status-warning-bg: rgba(233, 178, 95, 0.12);
-  --status-danger: #F07F6A;
-  --status-danger-bg: rgba(240, 127, 106, 0.14);
-  --status-xp: #E9B25F;
-  --status-xp-bg: rgba(233, 178, 95, 0.12);
+  --status-online: #2DD4BF;
+  --status-online-bg: rgba(45, 212, 191, 0.12);
+  --status-success: #2DD4BF;
+  --status-warning: #F59E0B;
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+  --status-danger: #FB7185;
+  --status-danger-bg: rgba(251, 113, 133, 0.12);
+  --status-xp: #F59E0B;
+  --status-xp-bg: rgba(245, 158, 11, 0.12);
 
-  --xi-canvas: #100E0C;
-  --xi-surface: #181512;
-  --xi-elevated: #211D19;
-  --xi-recessed: #0C0A09;
-  --xi-text: #F4EFE6;
-  --xi-secondary: #C8BFAF;
-  --xi-muted: #A69D8F;
-  --xi-accent: #3FD0B6;
-  --xi-accent-soft: rgba(63, 208, 182, 0.13);
-  --xi-kw: #3FD0B6;
-  --xi-fn: #E9B25F;
+  --xi-canvas: #0B0D10;
+  --xi-surface: #12151B;
+  --xi-elevated: #191D26;
+  --xi-recessed: #0E1116;
+  --xi-text: #F5F7FA;
+  --xi-secondary: #A6B0BF;
+  --xi-muted: #8B95A5;
+  --xi-accent: #2DD4BF;
+  --xi-accent-soft: rgba(45, 212, 191, 0.13);
+  --xi-kw: #2DD4BF;
+  --xi-fn: #F59E0B;
   --xi-str: #86EFAC;
-  --xi-num: #F07F6A;
-  --xi-error: #F07F6A;
-  --xi-error-soft: rgba(240, 127, 106, 0.14);
-  --xi-rule: rgba(244, 239, 230, 0.11);
-  --xi-rule-strong: rgba(244, 239, 230, 0.22);
-  --xi-highlight: inset 0 1px 0 rgba(244, 239, 230, 0.08);
-  --xi-shadow-panel: 0 16px 40px -12px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.45);
+  --xi-num: #FB7185;
+  --xi-error: #FB7185;
+  --xi-error-soft: rgba(251, 113, 133, 0.12);
+  --xi-rule: rgba(255, 255, 255, 0.1);
+  --xi-rule-strong: rgba(255, 255, 255, 0.18);
+  --xi-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --xi-shadow-panel: 0 24px 64px -20px rgba(0, 0, 0, 0.78), 0 2px 8px rgba(0, 0, 0, 0.45);
   --xi-shadow-recessed: inset 0 1px 3px rgba(0, 0, 0, 0.55);
-  --xi-grid: rgba(244, 239, 230, 0.025);
-  --hero-glow: radial-gradient(60% 55% at 50% 42%, rgba(63, 208, 182, 0.14), rgba(233, 178, 95, 0.05) 48%, transparent 72%);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 20px 48px -12px rgba(0, 0, 0, 0.72);
+  --shadow-md: 0 12px 32px -10px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 26px 68px -18px rgba(0, 0, 0, 0.78);
 }
 
 @theme inline {
@@ -194,7 +190,7 @@
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --text-2xs: 0.8125rem;
+  --text-2xs: 0.75rem;
 }
 
 @layer base {
@@ -213,10 +209,6 @@
 
   body {
     background-color: var(--bg-canvas);
-    background-image:
-      linear-gradient(to right, var(--xi-grid) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--xi-grid) 1px, transparent 1px);
-    background-size: 48px 48px;
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -238,15 +230,6 @@
   }
 }
 
-.cursor-blink {
-  animation: cursorBlink 1.1s steps(1) infinite;
-}
-
-@keyframes cursorBlink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-
 [data-panel-group] { background: var(--bg-canvas); }
 [data-panel] { background: var(--bg-panel); overflow: hidden; }
 [data-panel-resize-handle],
@@ -264,7 +247,7 @@
 .shimmer-element::after,
 .shimmer-card::after {
   content: ''; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0) 100%);
   animation: shimmerSweep 1.6s cubic-bezier(0.23, 1, 0.32, 1) infinite;
   pointer-events: none;
 }
@@ -280,7 +263,6 @@
     transition-duration: 120ms !important;
     scroll-behavior: auto !important;
   }
-  .cursor-blink { animation: none; opacity: 1; }
   .shimmer-element::after,
   .shimmer-card::after { animation: none; transform: none; }
 }

@@ -1,7 +1,32 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import {
+  flexRender,
+  type SortingState,
+} from '@tanstack/react-table'
+import {
+  useLegacyTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  type LegacyColumnDef,
+} from '@tanstack/react-table/legacy'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import {
+  CheckCircle2,
+  AlertCircle,
+  Play,
+  Download,
+  ChevronDown,
+  ChevronUp,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Cpu,
+  Info,
+  Check,
+} from 'lucide-react'
 import LatticeLoader from '@/components/ui/LatticeLoader'
-import { CheckCircle2, AlertCircle, Play, Download, ChevronDown, ChevronUp, Cpu, Info } from 'lucide-react'
+import { cn } from '@/lib/cn'
 import type { QueryState } from '@/types/query.types'
 import { getRunShortcut } from '@/utils/platform'
 
@@ -9,19 +34,23 @@ interface Props {
   queryState: QueryState
 }
 
-function downloadCsv(columns: string[], rows: Record<string, unknown>[], rawTuples?: unknown[][]) {
-  const header = columns.map((col) => `"${col.replace(/"/g, '""')}"`).join(',')
-  const lines = rows.map((row, i) => {
-    return columns.map((col, colIdx) => {
-      const val = rawTuples && rawTuples[i] ? rawTuples[i][colIdx] : row[col]
-      if (val === null || val === undefined) return ''
-      const str = String(val)
-      return `"${str.replace(/"/g, '""')}"`
-    }).join(',')
-  })
+type ResultRow = Record<string, unknown>
 
-  const csvContent = [header, ...lines].join('\r\n')
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+const ROW_HEIGHT = 36
+
+function downloadCsv(columns: string[], rows: ResultRow[], rawTuples?: unknown[][]) {
+  const header = columns.map((col) => `"${col.replace(/"/g, '""')}"`).join(',')
+  const lines = rows.map((row, i) =>
+    columns
+      .map((col, colIdx) => {
+        const val = rawTuples && rawTuples[i] ? rawTuples[i][colIdx] : row[col]
+        if (val === null || val === undefined) return ''
+        return `"${String(val).replace(/"/g, '""')}"`
+      })
+      .join(',')
+  )
+
+  const blob = new Blob([[header, ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.setAttribute('href', url)
@@ -33,39 +62,27 @@ function downloadCsv(columns: string[], rows: Record<string, unknown>[], rawTupl
   URL.revokeObjectURL(url)
 }
 
+function isNumericColumn(rows: ResultRow[], col: string): boolean {
+  let sawValue = false
+  for (let i = 0; i < Math.min(rows.length, 40); i++) {
+    const val = rows[i]?.[col]
+    if (val === null || val === undefined || val === '') continue
+    sawValue = true
+    if (typeof val === 'number') continue
+    if (typeof val === 'string' && /^-?\d+(\.\d+)?$/.test(val.trim())) continue
+    return false
+  }
+  return sawValue
+}
+
 function IdleState() {
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: '100%',
-      gap: 10,
-      padding: 24,
-      color: 'var(--text-muted)',
-      fontFamily: 'var(--font-sans)',
-    }}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 36,
-        height: 36,
-        borderRadius: 8,
-        background: 'var(--bg-subtle)',
-        border: '1px solid var(--border-default)',
-        color: 'var(--brand-primary)',
-      }}>
-        <Play size={16} style={{ marginLeft: 2 }} />
+    <div className="flex h-full flex-col items-center justify-center gap-2.5 p-6 text-text-muted">
+      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-subtle text-brand">
+        <Play size={16} className="ml-0.5" />
       </div>
-      <span style={{
-        fontFamily: 'var(--font-mono)',
-        fontSize: 12,
-        color: 'var(--text-secondary)',
-        letterSpacing: '0.04em',
-      }}>
-        Execute query ({getRunShortcut()}) to view results
+      <span className="font-mono text-xs text-text-secondary">
+        Press {getRunShortcut()} to run your query
       </span>
     </div>
   )
@@ -73,14 +90,7 @@ function IdleState() {
 
 function ExecutingState() {
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: '100%',
-      padding: 24,
-      color: 'var(--brand-primary)',
-    }}>
+    <div className="flex h-full items-center justify-center p-6 text-brand">
       <LatticeLoader
         status="working"
         label="Running query"
@@ -96,6 +106,213 @@ function ExecutingState() {
   )
 }
 
+interface DataGridProps {
+  columns: string[]
+  rows: ResultRow[]
+  rawTuples?: unknown[][]
+}
+
+function VirtualResultGrid({ columns, rows, rawTuples }: DataGridProps) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [sorting, setSorting] = useState<SortingState>([])
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+
+  const tableData = useMemo<ResultRow[]>(() => {
+    if (!rawTuples) return rows
+    return rows.map((row, rowIdx) => {
+      const normalized: ResultRow = { ...row }
+      columns.forEach((_, colIdx) => {
+        if (rawTuples[rowIdx] && colIdx < rawTuples[rowIdx].length) {
+          normalized[`__c${colIdx}`] = rawTuples[rowIdx][colIdx]
+        }
+      })
+      return normalized
+    })
+  }, [columns, rows, rawTuples])
+
+  const numericFlags = useMemo(
+    () =>
+      columns.map((col, colIdx) => {
+        const key = rawTuples ? `__c${colIdx}` : col
+        return isNumericColumn(tableData, key)
+      }),
+    [columns, rawTuples, tableData]
+  )
+
+  const columnDefs = useMemo<LegacyColumnDef<ResultRow>[]>(
+    () =>
+      columns.map((col, colIdx) => {
+        const accessorKey = rawTuples ? `__c${colIdx}` : col
+        const isNum = numericFlags[colIdx]
+        return {
+          id: `${col}-${colIdx}`,
+          accessorKey,
+          header: col,
+          meta: { isNumeric: isNum },
+          sortingFn: isNum
+            ? (rowA: { getValue: (id: string) => unknown }, rowB: { getValue: (id: string) => unknown }, columnId: string) => {
+                const a = Number(rowA.getValue(columnId))
+                const b = Number(rowB.getValue(columnId))
+                const aNaN = Number.isNaN(a)
+                const bNaN = Number.isNaN(b)
+                if (aNaN && bNaN) return 0
+                if (aNaN) return 1
+                if (bNaN) return -1
+                return a - b
+              }
+            : 'alphanumeric',
+          cell: (info) => info.getValue(),
+        }
+      }),
+    [columns, rawTuples, numericFlags]
+  )
+
+  const table = useLegacyTable({
+    data: tableData,
+    columns: columnDefs,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  })
+
+  const tableRows = table.getRowModel().rows
+
+  const shouldVirtualize = tableRows.length > 80
+
+  const rowVirtualizer = useVirtualizer({
+    count: shouldVirtualize ? tableRows.length : 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 12,
+    initialRect: { width: 800, height: 480 },
+  })
+
+  const virtualItems = rowVirtualizer.getVirtualItems()
+  const totalSize = rowVirtualizer.getTotalSize()
+  const paddingTop = shouldVirtualize && virtualItems.length > 0 ? virtualItems[0].start : 0
+  const paddingBottom =
+    shouldVirtualize && virtualItems.length > 0
+      ? totalSize - virtualItems[virtualItems.length - 1].end
+      : 0
+
+  const renderedRows = shouldVirtualize
+    ? virtualItems.map((virtualRow) => ({ row: tableRows[virtualRow.index], index: virtualRow.index }))
+    : tableRows.map((row, index) => ({ row, index }))
+
+  const handleCopyCell = (cellKey: string, val: unknown) => {
+    if (val === null || val === undefined) return
+    navigator.clipboard?.writeText(String(val)).catch(() => {})
+    setCopiedKey(cellKey)
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === cellKey ? null : prev))
+    }, 1200)
+  }
+
+  return (
+    <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
+      <table className="w-full border-collapse text-left font-mono text-xs">
+        <thead className="sticky top-0 z-10 bg-subtle shadow-[0_1px_0_var(--border-default)]">
+          {table.getHeaderGroups().map((headerGroup) => (
+            <tr key={headerGroup.id}>
+              <th className="w-10 border-b border-border px-3 py-2 text-right text-xs font-medium text-text-muted tabular-nums">
+                #
+              </th>
+              {headerGroup.headers.map((header, colIdx) => {
+                const isNum = numericFlags[colIdx]
+                const sorted = header.column.getIsSorted()
+                return (
+                  <th
+                    key={header.id}
+                    className={cn(
+                      'border-b border-border px-3 py-2 whitespace-nowrap font-semibold text-text-secondary',
+                      isNum && 'text-right'
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={header.column.getToggleSortingHandler()}
+                      className={cn(
+                        'inline-flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 transition-colors hover:bg-canvas hover:text-text-primary',
+                        isNum && 'flex-row-reverse'
+                      )}
+                      aria-label={`Sort by ${String(header.column.columnDef.header)}`}
+                    >
+                      <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
+                      {sorted === 'asc' ? (
+                        <ArrowUp size={12} className="text-brand" />
+                      ) : sorted === 'desc' ? (
+                        <ArrowDown size={12} className="text-brand" />
+                      ) : (
+                        <ArrowUpDown size={12} className="text-text-muted opacity-60" />
+                      )}
+                    </button>
+                  </th>
+                )
+              })}
+            </tr>
+          ))}
+        </thead>
+        <tbody>
+          {paddingTop > 0 && (
+            <tr>
+              <td colSpan={columns.length + 1} style={{ height: paddingTop }} />
+            </tr>
+          )}
+          {renderedRows.map(({ row, index }) => (
+            <tr
+              key={row.id}
+              style={{ height: ROW_HEIGHT }}
+              className="border-b border-border-subtle transition-colors even:bg-subtle/40 hover:bg-brand-muted/50"
+            >
+              <td className="px-3 py-1.5 text-right text-xs text-text-muted tabular-nums">
+                {index + 1}
+              </td>
+              {row.getVisibleCells().map((cell, colIdx) => {
+                const isNum = numericFlags[colIdx]
+                const val = cell.getValue()
+                const isNull = val === null || val === undefined
+                const cellKey = `${row.id}-${cell.column.id}`
+                const isCopied = copiedKey === cellKey
+                return (
+                  <td
+                    key={cell.id}
+                    onClick={() => handleCopyCell(cellKey, val)}
+                    title={isNull ? 'NULL' : 'Click to copy value'}
+                    className={cn(
+                      'max-w-[280px] truncate px-3 py-1.5 whitespace-nowrap text-text-primary transition-colors',
+                      !isNull && 'cursor-pointer hover:bg-brand-muted/60',
+                      isNum && 'text-right tabular-nums'
+                    )}
+                  >
+                    {isNull ? (
+                      <span className="inline-flex rounded border border-border bg-subtle px-1.5 py-0.5 text-xs italic text-text-muted">
+                        null
+                      </span>
+                    ) : isCopied ? (
+                      <span className="inline-flex items-center gap-1 text-brand">
+                        <Check size={12} />
+                        Copied
+                      </span>
+                    ) : (
+                      String(val)
+                    )}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+          {paddingBottom > 0 && (
+            <tr>
+              <td colSpan={columns.length + 1} style={{ height: paddingBottom }} />
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export default function ResultsTable({ queryState }: Props) {
   const [showPlanDetails, setShowPlanDetails] = useState(false)
 
@@ -104,64 +321,29 @@ export default function ResultsTable({ queryState }: Props) {
 
   if (queryState.status === 'error') {
     return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 12,
-        padding: '16px 20px',
-        background: 'var(--status-danger-bg)',
-        borderBottom: '1px solid rgba(244, 63, 94, 0.2)',
-      }}>
-        <AlertCircle size={18} color="var(--status-danger)" style={{ flexShrink: 0, marginTop: 2 }} />
-        <div>
-          <div style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            fontWeight: 700,
-            color: 'var(--status-danger)',
-            letterSpacing: '0.06em',
-            marginBottom: 4,
-          }}>
-            QUERY EXECUTION ERROR
-          </div>
-          <p style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 12,
-            color: 'var(--text-primary)',
-            lineHeight: 1.6,
-          }}>
+      <div className="flex items-start gap-3 border-b border-danger/25 bg-danger-bg px-5 py-4">
+        <AlertCircle size={18} className="mt-0.5 shrink-0 text-danger" />
+        <div className="min-w-0">
+          <div className="mb-1 text-xs font-semibold text-danger">Query error</div>
+          <p className="font-mono text-xs leading-relaxed text-text-primary">
             {queryState.error.message}
           </p>
           {queryState.error.hint && (
-            <p style={{
-              fontFamily: 'var(--font-sans)',
-              fontSize: 12,
-              color: 'var(--text-secondary)',
-              marginTop: 6,
-            }}>
-              {queryState.error.hint}
-            </p>
+            <p className="mt-1.5 text-xs text-text-secondary">{queryState.error.hint}</p>
           )}
         </div>
       </div>
     )
   }
 
-  const { columns, rows, rawTuples, rowCount, duration } = queryState.data
+  const { columns, rows, rawTuples, rowCount, duration, executionPlan, xpEarned } = queryState.data
 
   if (rows.length === 0) {
     return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: '100%',
-        gap: 8,
-        color: 'var(--text-secondary)',
-      }}>
-        <CheckCircle2 size={16} color="var(--status-online)" />
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>
-          Query executed successfully — 0 rows returned
+      <div className="flex h-full items-center justify-center gap-2 text-text-secondary">
+        <CheckCircle2 size={16} className="text-online" />
+        <span className="font-mono text-xs">
+          Query ran cleanly — 0 rows returned ({duration}ms)
         </span>
       </div>
     )
@@ -171,348 +353,149 @@ export default function ResultsTable({ queryState }: Props) {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.15 }}
-      style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg-card)' }}
+      transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+      className="flex h-full flex-col bg-card"
     >
-      {/* Execution status metadata strip */}
-      <div style={{
-        padding: '8px 16px',
-        borderBottom: '1px solid var(--border-default)',
-        background: 'var(--bg-subtle)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexShrink: 0,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <CheckCircle2 size={14} color="var(--status-online)" />
-            <span style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--status-online)',
-              letterSpacing: '0.04em',
-            }}>
-              {rowCount} {rowCount === 1 ? 'ROW' : 'ROWS'} RETURNED
-            </span>
-          </div>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
-            · {duration}ms
+      {/* Execution status bar */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-subtle px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-online tabular-nums">
+            <CheckCircle2 size={14} />
+            {rowCount} {rowCount === 1 ? 'row' : 'rows'}
+          </span>
+          <span className="font-mono text-xs text-text-muted tabular-nums">
+            {duration}ms
           </span>
 
-          {queryState.data.executionPlan && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 10,
-                color: 'var(--text-secondary)',
-                background: 'var(--bg-canvas)',
-                border: '1px solid var(--border-default)',
-                padding: '1px 6px',
-                borderRadius: 3,
-              }}>
-                Cost: {queryState.data.executionPlan.totalCost.toFixed(1)}
+          {executionPlan && (
+            <div className="flex items-center gap-1.5">
+              <span className="rounded border border-border bg-canvas px-1.5 py-0.5 font-mono text-xs text-text-secondary tabular-nums">
+                Cost {executionPlan.totalCost.toFixed(1)}
               </span>
-              {queryState.data.executionPlan.hasIndexScan && (
-                <span style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 10,
-                  color: 'var(--brand-primary)',
-                  background: 'rgba(56, 189, 248, 0.08)',
-                  border: '1px solid rgba(56, 189, 248, 0.25)',
-                  padding: '1px 6px',
-                  borderRadius: 3,
-                }}>
+              {executionPlan.hasIndexScan && (
+                <span className="rounded border border-brand-border bg-brand-muted px-1.5 py-0.5 font-mono text-xs text-brand">
                   Index Scan
                 </span>
               )}
-              {queryState.data.executionPlan.hasSeqScan && !queryState.data.executionPlan.hasIndexScan && (
-                <span style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 10,
-                  color: 'var(--text-muted)',
-                  background: 'var(--bg-canvas)',
-                  border: '1px solid var(--border-subtle)',
-                  padding: '1px 6px',
-                  borderRadius: 3,
-                }}>
+              {executionPlan.hasSeqScan && !executionPlan.hasIndexScan && (
+                <span className="rounded border border-border bg-canvas px-1.5 py-0.5 font-mono text-xs text-text-secondary">
                   Seq Scan
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => setShowPlanDetails((prev) => !prev)}
-                title="Toggle detailed execution plan"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 3,
-                  padding: '1px 6px',
-                  borderRadius: 3,
-                  background: showPlanDetails ? 'var(--brand-primary)' : 'var(--bg-canvas)',
-                  border: '1px solid',
-                  borderColor: showPlanDetails ? 'var(--brand-primary)' : 'var(--border-default)',
-                  color: showPlanDetails ? '#fff' : 'var(--text-secondary)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 10,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-0.5 font-mono text-xs transition-colors',
+                  showPlanDetails
+                    ? 'border-brand bg-brand text-brand-on'
+                    : 'border-border bg-canvas text-text-secondary hover:border-border-strong hover:text-text-primary'
+                )}
               >
                 <span>Plan</span>
-                {showPlanDetails ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
+                {showPlanDetails ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
               </button>
             </div>
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => downloadCsv(columns, rows, rawTuples)}
-            title="Download results as CSV"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '2px 8px',
-              borderRadius: 4,
-              background: 'transparent',
-              border: '1px solid var(--border-default)',
-              color: 'var(--text-secondary)',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 10,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = 'var(--text-primary)'
-              e.currentTarget.style.borderColor = 'var(--brand-primary)'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = 'var(--text-secondary)'
-              e.currentTarget.style.borderColor = 'var(--border-default)'
-            }}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-border bg-canvas px-2.5 py-1 font-mono text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
           >
-            <Download size={11} />
+            <Download size={12} />
             <span>Export CSV</span>
           </button>
 
-          {queryState.data.xpEarned !== undefined && queryState.data.xpEarned > 0 && (
-            <span style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--status-xp)',
-              background: 'var(--status-xp-bg)',
-              padding: '2px 8px',
-              borderRadius: 4,
-            }}>
-              +{queryState.data.xpEarned} XP EARNED
+          {xpEarned !== undefined && xpEarned > 0 && (
+            <span className="rounded bg-xp-bg px-2 py-1 font-mono text-xs font-semibold text-xp tabular-nums">
+              +{xpEarned} XP
             </span>
           )}
         </div>
       </div>
 
-      {/* Interactive Execution Plan (EXPLAIN) Drawer */}
-      <AnimatePresence>
-        {showPlanDetails && queryState.data.executionPlan && (
+      {/* Collapsible Execution Plan Drawer */}
+      <AnimatePresence initial={false}>
+        {showPlanDetails && executionPlan && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            style={{
-              overflow: 'hidden',
-              borderBottom: '1px solid var(--border-default)',
-              background: 'var(--bg-canvas)',
-              padding: '12px 16px',
-            }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            className="overflow-hidden border-b border-border bg-canvas"
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Cpu size={14} color="var(--brand-primary)" />
-                <span style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: 'var(--text-primary)',
-                  letterSpacing: '0.04em',
-                }}>
-                  POSTGRESQL EXECUTION PLAN (EXPLAIN)
-                </span>
+            <div className="space-y-3 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
+                  <Cpu size={14} className="text-brand" />
+                  <span>PostgreSQL Execution Plan</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {executionPlan.nodeTypes.map((nt) => (
+                    <span
+                      key={nt}
+                      className="rounded border border-border bg-subtle px-2 py-0.5 font-mono text-xs text-text-secondary"
+                    >
+                      {nt}
+                    </span>
+                  ))}
+                </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                {queryState.data.executionPlan.nodeTypes.map((nt) => (
-                  <span
-                    key={nt}
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 10,
-                      background: 'var(--bg-subtle)',
-                      border: '1px solid var(--border-default)',
-                      color: 'var(--text-secondary)',
-                      padding: '1px 6px',
-                      borderRadius: 3,
-                    }}
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  { label: 'Total cost', value: executionPlan.totalCost.toFixed(2) },
+                  { label: 'Startup cost', value: executionPlan.startupCost.toFixed(2) },
+                  { label: 'Est. rows', value: String(executionPlan.planRows) },
+                  { label: 'Row width', value: `${executionPlan.planWidth} B` },
+                ].map((metric) => (
+                  <div
+                    key={metric.label}
+                    className="rounded-md border border-border-subtle bg-subtle px-3 py-2"
                   >
-                    {nt}
-                  </span>
+                    <div className="text-xs text-text-muted">{metric.label}</div>
+                    <div className="mt-0.5 font-mono text-sm font-semibold text-text-primary tabular-nums">
+                      {metric.value}
+                    </div>
+                  </div>
                 ))}
               </div>
-            </div>
 
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-              gap: 8,
-              marginBottom: 10,
-            }}>
-              <div style={{
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 4,
-                padding: '6px 10px',
-              }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>TOTAL COST</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {queryState.data.executionPlan.totalCost.toFixed(2)}
-                </div>
-              </div>
-
-              <div style={{
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 4,
-                padding: '6px 10px',
-              }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>STARTUP COST</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
-                  {queryState.data.executionPlan.startupCost.toFixed(2)}
-                </div>
-              </div>
-
-              <div style={{
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 4,
-                padding: '6px 10px',
-              }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>ESTIMATED ROWS</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
-                  {queryState.data.executionPlan.planRows}
-                </div>
-              </div>
-
-              <div style={{
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 4,
-                padding: '6px 10px',
-              }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>PLAN WIDTH</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
-                  {queryState.data.executionPlan.planWidth} B
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 8,
-              padding: '6px 10px',
-              borderRadius: 4,
-              background: queryState.data.executionPlan.hasSeqScan && !queryState.data.executionPlan.hasIndexScan
-                ? 'rgba(234, 179, 8, 0.08)'
-                : 'rgba(56, 189, 248, 0.06)',
-              border: '1px solid',
-              borderColor: queryState.data.executionPlan.hasSeqScan && !queryState.data.executionPlan.hasIndexScan
-                ? 'rgba(234, 179, 8, 0.25)'
-                : 'rgba(56, 189, 248, 0.2)',
-            }}>
-              <Info
-                size={13}
-                color={queryState.data.executionPlan.hasSeqScan && !queryState.data.executionPlan.hasIndexScan ? '#eab308' : 'var(--brand-primary)'}
-                style={{ marginTop: 2, flexShrink: 0 }}
-              />
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                {queryState.data.executionPlan.hasSeqScan && !queryState.data.executionPlan.hasIndexScan
-                  ? 'Sequential Scan detected: The planner must scan every table page. On large production datasets, consider indexing predicate columns to leverage an Index Scan.'
-                  : queryState.data.executionPlan.hasIndexScan
-                  ? 'Index Scan active: The planner uses an existing index structure, minimizing read latency and page reads.'
-                  : 'Execution plan nodes processed efficiently within sandbox resource constraints.'}
+              <div
+                className={cn(
+                  'flex items-start gap-2 rounded-md border px-3 py-2 text-xs leading-relaxed text-text-secondary',
+                  executionPlan.hasSeqScan && !executionPlan.hasIndexScan
+                    ? 'border-warning/30 bg-warning-bg'
+                    : 'border-brand-border bg-brand-muted'
+                )}
+              >
+                <Info
+                  size={14}
+                  className={cn(
+                    'mt-0.5 shrink-0',
+                    executionPlan.hasSeqScan && !executionPlan.hasIndexScan
+                      ? 'text-warning'
+                      : 'text-brand'
+                  )}
+                />
+                <span>
+                  {executionPlan.hasSeqScan && !executionPlan.hasIndexScan
+                    ? 'Sequential scan: PostgreSQL reads every page in the table. On larger datasets, consider an index on your filter columns.'
+                    : executionPlan.hasIndexScan
+                      ? 'Index scan: PostgreSQL reads directly from an index, reducing page scans.'
+                      : 'Plan executed within sandbox constraints.'}
+                </span>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Results Grid Table */}
-      <div style={{ flex: 1, overflow: 'auto' }}>
-        <table style={{
-          width: '100%',
-          fontFamily: 'var(--font-mono)',
-          fontSize: 12,
-          borderCollapse: 'collapse',
-          textAlign: 'left',
-        }}>
-          <thead>
-            <tr style={{ background: 'var(--bg-subtle)' }}>
-              {columns.map((col, colIdx) => (
-                <th
-                  key={`${col}-${colIdx}`}
-                  style={{
-                    padding: '8px 16px',
-                    color: 'var(--text-secondary)',
-                    fontWeight: 600,
-                    borderBottom: '1px solid var(--border-default)',
-                    whiteSpace: 'nowrap',
-                    letterSpacing: '0.03em',
-                    fontSize: 11,
-                  }}
-                >
-                  {col}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr
-                key={i}
-                style={{
-                  borderBottom: '1px solid var(--border-subtle)',
-                  background: i % 2 === 0 ? 'transparent' : 'var(--bg-subtle)',
-                }}
-              >
-                {columns.map((col, colIdx) => {
-                  const val = rawTuples && rawTuples[i] ? rawTuples[i][colIdx] : row[col]
-                  return (
-                    <td
-                      key={`${col}-${colIdx}`}
-                      style={{
-                        padding: '8px 16px',
-                        color: 'var(--text-primary)',
-                        whiteSpace: 'nowrap',
-                        maxWidth: 280,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {val === null || val === undefined ? (
-                        <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>null</span>
-                      ) : (
-                        String(val)
-                      )}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* Virtualized, sortable result table */}
+      <VirtualResultGrid columns={columns} rows={rows} rawTuples={rawTuples} />
     </motion.div>
   )
 }
