@@ -1,226 +1,411 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, ShieldAlert, ShieldCheck, ArrowDownRight, Terminal, Database } from 'lucide-react'
-import LandingNav from '@/components/landing/LandingNav'
-import HeroSection from '@/components/landing/HeroSection'
-import Footer from '@/components/layout/Footer'
+import { Sun, Moon, ShieldAlert, RotateCcw, CheckCircle2 } from 'lucide-react'
+import { useTheme } from '@/context/ThemeContext'
 import { useAuth } from '@/context/AuthContext'
+import Needle from '@/components/mascot/Needle'
+import QueryXRay from '@/components/xray/QueryXRay'
+import CommandPalette from '@/components/ui/CommandPalette'
 
-const TOPICS = [
-  { name: 'Basic queries', level: 'Foundations' },
-  { name: 'Aggregations', level: 'Foundations' },
-  { name: 'Multi-table joins', level: 'Intermediate' },
-  { name: 'Subqueries & CTEs', level: 'Intermediate' },
-  { name: 'Set operations', level: 'Intermediate' },
-  { name: 'Window functions', level: 'Advanced' },
-  { name: 'DML with RETURNING', level: 'Advanced' },
+const REAL_CHALLENGES = [
+  { title: 'List All Employees', concept: 'SELECT', difficulty: 'Foundations' },
+  { title: 'Find High Earners', concept: 'WHERE', difficulty: 'Foundations' },
+  { title: 'Department Headcount', concept: 'GROUP BY', difficulty: 'Foundations' },
+  { title: 'Average Salary by Department', concept: 'HAVING', difficulty: 'Intermediate' },
+  { title: 'Most Recent Hires', concept: 'LIMIT', difficulty: 'Foundations' },
+  { title: 'Second Highest Salary', concept: 'Subquery', difficulty: 'Advanced' },
+  { title: 'Employees Without Managers', concept: 'IS NULL', difficulty: 'Foundations' },
+  { title: 'Salary Band Classification', concept: 'CASE WHEN', difficulty: 'Intermediate' },
+  { title: 'Top Customers by Revenue', concept: 'JOIN', difficulty: 'Intermediate' },
+  { title: 'Customers With No Orders', concept: 'LEFT JOIN', difficulty: 'Intermediate' },
+  { title: 'Monthly Revenue Trend', concept: 'EXTRACT', difficulty: 'Advanced' },
+  { title: 'Average Order Value per City', concept: 'HAVING', difficulty: 'Intermediate' },
+]
+
+const HINT_LEVELS = [
+  {
+    level: 1,
+    label: '1 of 3',
+    text: 'Check which clause filters groups after AVG(salary) is computed rather than filtering individual employee rows.',
+  },
+  {
+    level: 2,
+    label: '2 of 3',
+    text: 'Use GROUP BY department first, then place the aggregate condition inside HAVING instead of WHERE.',
+  },
+  {
+    level: 3,
+    label: '3 of 3',
+    text: 'Keep ROUND(AVG(salary), 2) AS average_salary in SELECT and filter the grouped average with HAVING AVG(salary) > 65000.',
+  },
+]
+
+const TRACE_NODES = [
+  'judge',
+  'classify_error',
+  'pick_level',
+  'generate_hint',
+  'leak_guard',
+  'respond',
 ]
 
 export default function Landing() {
+  const { theme, toggleTheme } = useTheme()
   const { isSignedIn } = useAuth()
-  const [safeMode, setSafeMode] = useState<'safe' | 'blocked'>('safe')
+  const [scrolled, setScrolled] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [fixed, setFixed] = useState(false)
+  const [hintLevel, setHintLevel] = useState(0)
+  const [sandboxMode, setSandboxMode] = useState<'drop' | 'rollback'>('drop')
+  const [diffFilter, setDiffFilter] = useState<'All' | 'Foundations' | 'Intermediate' | 'Advanced'>('All')
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const visibleChallenges = REAL_CHALLENGES.filter(
+    (c) => diffFilter === 'All' || c.difficulty === diffFilter
+  )
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <LandingNav />
+    <div className="min-h-[100dvh] bg-canvas text-text-primary">
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
-      <main className="flex-1">
-        <HeroSection />
+      {/* 1. Floating Nav (condenses on scroll) */}
+      <header
+        className="sticky top-0 z-40 px-4 pt-3 transition-[padding] duration-[180ms]"
+        style={{ paddingTop: scrolled ? '8px' : '14px' }}
+      >
+        <div
+          className="mx-auto flex max-w-[1060px] items-center justify-between gap-4 rounded-full border border-border-strong bg-card px-5 transition-[height,box-shadow] duration-[180ms]"
+          style={{
+            height: scrolled ? '48px' : '54px',
+            boxShadow: 'var(--xi-highlight), var(--xi-shadow-panel)',
+          }}
+        >
+          <Link to="/" className="inline-flex items-center gap-2.5 text-[15px] font-medium text-text-primary">
+            <Needle state="idle" size={22} />
+            <span>SQL Compass</span>
+          </Link>
 
-        {/* Playfield-inspired 2×2 Interactive Feature Vignette Grid */}
-        <section id="how-it-works" className="border-t border-border bg-subtle/40 px-6 py-20">
-          <div className="mx-auto max-w-[1040px]">
-            <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-2">
-              {/* Vignette 1: Live AST Sanitizer Toggle */}
-              <div className="flex flex-col justify-between border-b border-border p-8 md:border-r">
-                <div className="vignette-card mb-7 rounded-xl border border-border bg-canvas p-4">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary">
-                      <Terminal size={13} className="text-brand" />
-                      AST sanitizer
-                    </span>
-                    <div className="inline-flex rounded-md bg-subtle p-0.5 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setSafeMode('safe')}
-                        className={`cursor-pointer rounded px-2 py-0.5 transition-[background-color,color] duration-[120ms] ${
-                          safeMode === 'safe' ? 'bg-card font-medium text-text-primary shadow-sm' : 'text-text-muted'
-                        }`}
-                      >
-                        Valid
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSafeMode('blocked')}
-                        className={`cursor-pointer rounded px-2 py-0.5 transition-[background-color,color] duration-[120ms] ${
-                          safeMode === 'blocked' ? 'bg-card font-medium text-text-primary shadow-sm' : 'text-text-muted'
-                        }`}
-                      >
-                        Blocked
-                      </button>
-                    </div>
-                  </div>
-                  <div className="rounded-lg border border-border bg-subtle px-3 py-2.5 font-mono text-xs text-text-primary">
-                    {safeMode === 'safe'
-                      ? 'SELECT id, email FROM users LIMIT 10;'
-                      : 'SELECT pg_sleep(10); DROP TABLE users;'}
-                  </div>
-                  <div
-                    className={`mt-3 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${
-                      safeMode === 'safe' ? 'bg-online-bg text-online' : 'bg-danger-bg text-danger'
-                    }`}
-                  >
-                    {safeMode === 'safe' ? (
-                      <>
-                        <ShieldCheck size={13} />
-                        <span>Single SELECT permitted</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShieldAlert size={13} />
-                        <span>Rejected before execution</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-semibold text-text-primary">Hardened sandbox.</h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                    Every query is parsed via AST before touching PostgreSQL, enforcing single statements, timeouts, and system-table denylists.
-                  </p>
-                </div>
+          <nav aria-label="Primary navigation" className="flex items-center gap-3 sm:gap-5">
+            <Link to="/dashboard" className="text-[13px] text-text-secondary hover:text-text-primary">
+              Challenges
+            </Link>
+            <Link to="/xray" className="hidden text-[13px] text-text-secondary hover:text-text-primary sm:inline">
+              X-ray
+            </Link>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="hidden cursor-pointer items-center gap-1.5 rounded border border-border-strong bg-subtle px-2 py-0.5 font-mono text-[13px] text-text-secondary hover:text-text-primary sm:inline-flex"
+            >
+              ⌘K
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border-strong text-text-secondary hover:text-text-primary"
+            >
+              {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
+            <Link
+              to={isSignedIn ? '/dashboard' : '/auth/register'}
+              className="inline-flex h-8 items-center rounded-full bg-cta px-4 text-[13px] font-semibold text-cta-fg transition-[background-color] duration-[120ms] hover:bg-cta-hover"
+            >
+              Start practising
+            </Link>
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1180px] px-5">
+        {/* 2. Hero with Query X-ray visible above the fold */}
+        <section className="relative pt-12 pb-20 text-center sm:pt-16">
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[520px]"
+            style={{ background: 'var(--hero-glow)' }}
+            aria-hidden="true"
+          />
+          <h1
+            className="relative z-10 mx-auto max-w-[16ch]"
+            style={{
+              fontFamily: 'var(--font-serif)',
+              fontSize: '56px',
+              fontWeight: 450,
+              fontOpticalSizing: 'auto',
+              letterSpacing: '-0.01em',
+              lineHeight: 1.1,
+            }}
+          >
+            See what your query does.
+          </h1>
+          <p
+            className="relative z-10 mx-auto mt-4 max-w-[56ch] text-text-secondary"
+            style={{ fontSize: '17px', lineHeight: 1.6 }}
+          >
+            Step through logical execution order on 39 real PostgreSQL challenges, with an AST-validated sandbox and progressive hints.
+          </p>
+          <div className="relative z-10 mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              to={isSignedIn ? '/dashboard' : '/auth/register'}
+              className="inline-flex h-10 items-center rounded-md bg-cta px-5 text-[15px] font-semibold text-cta-fg hover:bg-cta-hover"
+            >
+              Start practising
+            </Link>
+          </div>
+
+          <div className="relative z-10 mt-12 text-left">
+            <QueryXRay />
+          </div>
+        </section>
+
+        {/* 3. Fix a broken query */}
+        <section className="border-t border-border py-20">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '36px', fontWeight: 450, lineHeight: 1.12 }}>
+                Fix a broken query.
+              </h2>
+              <p className="mt-2 max-w-[56ch] text-text-secondary" style={{ fontSize: '17px', lineHeight: 1.6 }}>
+                Real challenge: Average Salary by Department. WHERE runs before GROUP BY, so aggregates fail until moved to HAVING.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Needle state={fixed ? 'correct' : 'wrong'} size={28} />
+              <button
+                type="button"
+                onClick={() => setFixed((f) => !f)}
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-4 text-[13px] font-medium text-text-primary hover:bg-subtle"
+              >
+                <RotateCcw size={14} />
+                <span>{fixed ? 'Break it again' : 'Apply fix'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="overflow-hidden rounded-xl border border-border-strong bg-card"
+            style={{ boxShadow: 'var(--xi-highlight), var(--xi-shadow-panel)' }}
+          >
+            <div
+              className="border-b border-border px-5 py-4 font-mono"
+              style={{ fontSize: '15px', lineHeight: 1.7, background: 'var(--xi-recessed)' }}
+            >
+              <div>
+                <span style={{ color: 'var(--xi-kw)' }}>SELECT </span>
+                department, <span style={{ color: 'var(--xi-fn)' }}>ROUND</span>(<span style={{ color: 'var(--xi-fn)' }}>AVG</span>(salary), <span style={{ color: 'var(--xi-num)' }}>2</span>) <span style={{ color: 'var(--xi-kw)' }}>AS </span>average_salary
               </div>
-
-              {/* Vignette 2: Agentic Hint Graph (Playfield Workflows nod) */}
-              <div className="flex flex-col justify-between border-b border-border p-8">
-                <div className="mb-7 flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-subtle/40 p-5 text-xs">
-                  <div className="vignette-card rounded-lg border border-border bg-card px-4 py-2 font-medium text-text-primary">
-                    Classify mistake
+              <div><span style={{ color: 'var(--xi-kw)' }}>FROM </span>employees</div>
+              {fixed ? (
+                <>
+                  <div><span style={{ color: 'var(--xi-kw)' }}>GROUP BY </span>department</div>
+                  <div style={{ borderLeft: '3px solid var(--xi-accent)', background: 'var(--xi-accent-soft)', paddingLeft: '10px', marginLeft: '-10px' }}>
+                    <span style={{ color: 'var(--xi-kw)' }}>HAVING </span><span style={{ color: 'var(--xi-fn)' }}>AVG</span>(salary) &gt; <span style={{ color: 'var(--xi-num)' }}>65000</span>;
                   </div>
-                  <ArrowDownRight size={14} className="text-text-subtle" />
-                  <div className="vignette-card rounded-lg border border-brand-border bg-brand-light px-4 py-2 font-medium text-brand">
-                    Progressive hint (1 to 3)
+                </>
+              ) : (
+                <>
+                  <div style={{ borderLeft: '3px solid var(--xi-error)', background: 'var(--xi-error-soft)', paddingLeft: '10px', marginLeft: '-10px' }}>
+                    <span style={{ color: 'var(--xi-kw)' }}>WHERE </span><span style={{ color: 'var(--xi-fn)' }}>AVG</span>(salary) &gt; <span style={{ color: 'var(--xi-num)' }}>65000</span>
                   </div>
-                  <ArrowDownRight size={14} className="text-text-subtle" />
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <span className="vignette-card rounded-lg border border-border bg-card px-3 py-1.5 font-medium text-text-secondary">
-                      Leak check
-                    </span>
-                    <span className="vignette-card rounded-lg border border-border bg-card px-3 py-1.5 font-medium text-text-secondary">
-                      Cached by hash
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-semibold text-text-primary">Agentic hint tutor.</h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                    LangGraph classifies errors and delivers three progressive hint levels with solution-leak checks so you learn instead of copying.
-                  </p>
-                </div>
-              </div>
-
-              {/* Vignette 3: Ephemeral Rollback Transactions */}
-              <div className="flex flex-col justify-between border-b border-border p-8 md:border-r md:border-b-0">
-                <div className="vignette-card mb-7 rounded-xl border border-border bg-canvas p-4 text-xs">
-                  <div className="mb-2 flex items-center gap-2 font-medium text-text-primary">
-                    <Database size={14} className="text-brand" />
-                    <span>Ephemeral write transaction</span>
-                  </div>
-                  <div className="space-y-1.5 font-mono text-text-secondary">
-                    <div className="flex justify-between rounded bg-subtle px-2.5 py-1.5">
-                      <span>BEGIN</span>
-                      <span className="text-online">isolated</span>
-                    </div>
-                    <div className="flex justify-between rounded bg-subtle px-2.5 py-1.5">
-                      <span>UPDATE ... RETURNING *</span>
-                      <span className="text-text-primary">2 rows</span>
-                    </div>
-                    <div className="flex justify-between rounded bg-subtle px-2.5 py-1.5">
-                      <span>ROLLBACK</span>
-                      <span className="text-online">clean state</span>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-semibold text-text-primary">Safe DML &amp; DDL practice.</h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                    Run INSERT, UPDATE, DELETE, and CREATE statements inside rollback transactions and inspect RETURNING output without mutating shared data.
-                  </p>
-                </div>
-              </div>
-
-              {/* Vignette 4: Deterministic Reference Judge (Playfield Checks nod) */}
-              <div className="flex flex-col justify-between p-8">
-                <div className="vignette-card mb-7 rounded-xl border border-border bg-canvas p-4 text-xs">
-                  <div className="space-y-2 text-text-secondary">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 size={14} className="text-online" />
-                      <span>Type-preserving value normalization</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 size={14} className="text-online" />
-                      <span>Ordered or multiset row comparison</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 size={14} className="text-online" />
-                      <span>500-row / 2 MB safety budget</span>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-                    <span className="font-medium text-text-primary">Ready to check</span>
-                    <span className="rounded-md bg-cta px-2.5 py-1 font-mono text-xs text-cta-fg">
-                      Run ⌘↵
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-semibold text-text-primary">Deterministic judge.</h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                    Every submission is verified against the reference result — never guessed by an LLM — with instant feedback on every attempt.
-                  </p>
-                </div>
-              </div>
+                  <div><span style={{ color: 'var(--xi-kw)' }}>GROUP BY </span>department;</div>
+                </>
+              )}
+            </div>
+            <div className="px-5 py-3.5 text-[15px]" style={{ color: fixed ? 'var(--xi-accent)' : 'var(--xi-error)' }}>
+              {fixed ? (
+                <span className="inline-flex items-center gap-2">
+                  <CheckCircle2 size={16} />
+                  Aggregate evaluated after GROUP BY. Matches reference structure.
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-2">
+                  <ShieldAlert size={16} />
+                  PostgreSQL error: aggregate functions are not allowed in WHERE.
+                </span>
+              )}
             </div>
           </div>
         </section>
 
-        {/* Clean Granola-inspired topic list */}
-        <section className="border-t border-border bg-canvas px-6 py-20">
-          <div className="mx-auto max-w-[1040px]">
-            <div className="mb-8 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-text-primary">
-                39 challenges across 7 topics.
-              </h2>
-              <Link
-                to="/dashboard"
-                className="text-[13px] font-medium text-brand hover:underline"
-              >
-                View full index
-              </Link>
-            </div>
+        {/* 4. The tutor (real hintGraph.ts trace + 1-2-3 stepper) */}
+        <section className="border-t border-border py-20">
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '36px', fontWeight: 450, lineHeight: 1.12 }}>
+            The tutor.
+          </h2>
+          <p className="mt-2 max-w-[56ch] text-text-secondary" style={{ fontSize: '17px', lineHeight: 1.6 }}>
+            Built on a real LangGraph workflow with leak checking. Every node below exists in backend/src/graphs/hintGraph.ts.
+          </p>
 
-            <div className="divide-y divide-border border-y border-border">
-              {TOPICS.map((t) => (
-                <div key={t.name} className="flex items-center justify-between py-3.5 text-sm">
-                  <span className="font-medium text-text-primary">{t.name}</span>
-                  <span className="rounded bg-subtle px-2.5 py-0.5 text-xs font-medium text-text-muted">
-                    {t.level}
-                  </span>
+          <div className="mt-8 flex flex-wrap items-center gap-2 font-mono text-[13px]">
+            {TRACE_NODES.map((node, i) => (
+              <div key={node} className="flex items-center gap-2">
+                <span className="rounded-md border border-border-strong bg-card px-3 py-1.5 text-text-primary">
+                  {node}
+                </span>
+                {i < TRACE_NODES.length - 1 && <span className="text-text-secondary">→</span>}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 rounded-xl border border-border-strong bg-card p-6" style={{ boxShadow: 'var(--xi-highlight), var(--xi-shadow-panel)' }}>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-2.5 text-[15px] font-medium">
+                <Needle state="idle" size={22} />
+                <span>Hint level</span>
+              </div>
+              <div className="flex gap-1.5">
+                {HINT_LEVELS.map((h, i) => (
+                  <button
+                    key={h.level}
+                    type="button"
+                    onClick={() => setHintLevel(i)}
+                    className="cursor-pointer rounded-md border px-3 py-1 font-mono text-[13px]"
+                    style={{
+                      borderColor: hintLevel === i ? 'var(--xi-accent)' : 'var(--xi-rule-strong)',
+                      background: hintLevel === i ? 'var(--xi-accent-soft)' : 'transparent',
+                      color: hintLevel === i ? 'var(--xi-accent)' : 'var(--xi-secondary)',
+                    }}
+                  >
+                    {h.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="border-l-2 border-brand pl-4 font-mono text-[15px] leading-[1.7] text-text-primary">
+              {HINT_LEVELS[hintLevel].text}
+            </p>
+          </div>
+        </section>
+
+        {/* 5. Safe sandbox */}
+        <section className="border-t border-border py-20">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '36px', fontWeight: 450, lineHeight: 1.12 }}>
+                Safe sandbox.
+              </h2>
+              <p className="mt-2 max-w-[56ch] text-text-secondary" style={{ fontSize: '17px', lineHeight: 1.6 }}>
+                AST validation blocks destructive statements. Write challenges run inside ephemeral rollback transactions.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setSandboxMode('drop')}
+                className="cursor-pointer rounded-md border px-3 py-1.5 text-[13px] font-medium"
+                style={{
+                  borderColor: sandboxMode === 'drop' ? 'var(--xi-error)' : 'var(--xi-rule-strong)',
+                  background: sandboxMode === 'drop' ? 'var(--xi-error-soft)' : 'var(--xi-surface)',
+                  color: sandboxMode === 'drop' ? 'var(--xi-error)' : 'var(--xi-secondary)',
+                }}
+              >
+                Try DROP TABLE
+              </button>
+              <button
+                type="button"
+                onClick={() => setSandboxMode('rollback')}
+                className="cursor-pointer rounded-md border px-3 py-1.5 text-[13px] font-medium"
+                style={{
+                  borderColor: sandboxMode === 'rollback' ? 'var(--xi-accent)' : 'var(--xi-rule-strong)',
+                  background: sandboxMode === 'rollback' ? 'var(--xi-accent-soft)' : 'var(--xi-surface)',
+                  color: sandboxMode === 'rollback' ? 'var(--xi-accent)' : 'var(--xi-secondary)',
+                }}
+              >
+                BEGIN · UPDATE · ROLLBACK
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="rounded-xl border border-border-strong p-6 font-mono text-[15px] leading-[1.7]"
+            style={{ background: 'var(--xi-recessed)', boxShadow: 'var(--xi-shadow-recessed)' }}
+          >
+            {sandboxMode === 'drop' ? (
+              <>
+                <div><span style={{ color: 'var(--xi-kw)' }}>SELECT </span><span style={{ color: 'var(--xi-fn)' }}>pg_sleep</span>(<span style={{ color: 'var(--xi-num)' }}>10</span>); <span style={{ color: 'var(--xi-kw)' }}>DROP TABLE </span>users;</div>
+                <div className="mt-3 text-[13px]" style={{ color: 'var(--xi-error)' }}>
+                  Refused by AST sanitizer: multi-statement execution and blocked function pg_sleep are not permitted.
                 </div>
+              </>
+            ) : (
+              <>
+                <div><span style={{ color: 'var(--xi-kw)' }}>BEGIN</span>;</div>
+                <div><span style={{ color: 'var(--xi-kw)' }}>UPDATE </span>orders <span style={{ color: 'var(--xi-kw)' }}>SET </span>status = <span style={{ color: 'var(--xi-str)' }}>'archived'</span> <span style={{ color: 'var(--xi-kw)' }}>WHERE </span>id = <span style={{ color: 'var(--xi-num)' }}>104</span> <span style={{ color: 'var(--xi-kw)' }}>RETURNING </span>id, status;</div>
+                <div><span style={{ color: 'var(--xi-kw)' }}>ROLLBACK</span>;</div>
+                <div className="mt-3 text-[13px]" style={{ color: 'var(--xi-accent)' }}>
+                  RETURNING output inspected cleanly. Transaction rolled back so shared tables stay untouched.
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* 6. Challenge map (real seeded titles) */}
+        <section className="border-t border-border py-20">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '36px', fontWeight: 450, lineHeight: 1.12 }}>
+                Challenge map.
+              </h2>
+              <p className="mt-2 text-text-secondary" style={{ fontSize: '17px', lineHeight: 1.6 }}>
+                Showing a sample from the 39 seeded interview challenges.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(['All', 'Foundations', 'Intermediate', 'Advanced'] as const).map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  onClick={() => setDiffFilter(level)}
+                  className="cursor-pointer rounded-md border px-3 py-1 text-[13px] font-medium"
+                  style={{
+                    borderColor: diffFilter === level ? 'var(--xi-accent)' : 'var(--xi-rule-strong)',
+                    background: diffFilter === level ? 'var(--xi-accent-soft)' : 'var(--xi-surface)',
+                    color: diffFilter === level ? 'var(--xi-accent)' : 'var(--xi-secondary)',
+                  }}
+                >
+                  {level}
+                </button>
               ))}
             </div>
           </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleChallenges.map((c) => (
+              <Link
+                key={c.title}
+                to="/dashboard"
+                className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-card p-4 transition-[border-color] duration-[120ms] hover:border-brand"
+                style={{ boxShadow: 'var(--xi-highlight)' }}
+              >
+                <span className="text-[15px] font-medium text-text-primary">{c.title}</span>
+                <div className="flex items-center justify-between font-mono text-[13px] text-text-secondary">
+                  <span>{c.concept}</span>
+                  <span>{c.difficulty}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
         </section>
 
-        {/* Punchy Playfield-style closing CTA */}
-        <section className="border-t border-border bg-canvas px-6 py-24 text-center">
-          <h2 className="text-[clamp(1.75rem,3.5vw,2.5rem)] font-semibold tracking-[-0.035em] text-text-primary">
-            Which query will you solve first?
-          </h2>
-          <div className="mt-7 flex justify-center">
+        {/* 7. Close: empty editor with blinking cursor */}
+        <section className="border-t border-border py-20 text-center">
+          <div
+            className="mx-auto max-w-[640px] rounded-xl border border-border-strong px-6 py-8 text-left font-mono text-[15px]"
+            style={{ background: 'var(--xi-recessed)', boxShadow: 'var(--xi-shadow-recessed)' }}
+          >
+            <span style={{ color: 'var(--xi-kw)' }}>SELECT </span>
+            <span className="cursor-blink inline-block h-[18px] w-[2px] align-middle" style={{ background: 'var(--xi-accent)' }} />
+          </div>
+          <div className="mt-7">
             <Link
               to={isSignedIn ? '/dashboard' : '/auth/register'}
-              className="inline-flex h-11 items-center rounded-lg bg-cta px-6 text-[14px] font-medium text-cta-fg transition-[background-color,transform] duration-[120ms] hover:bg-cta-hover active:scale-[0.98]"
+              className="inline-flex h-11 items-center rounded-md bg-cta px-6 text-[15px] font-semibold text-cta-fg hover:bg-cta-hover"
             >
               Start practising
             </Link>
@@ -228,7 +413,23 @@ export default function Landing() {
         </section>
       </main>
 
-      <Footer />
+      <footer className="border-t border-border bg-card">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-4 px-5 py-6 text-[13px] text-text-secondary">
+          <div className="inline-flex items-center gap-2 font-medium text-text-primary">
+            <Needle state="idle" size={18} />
+            <span>SQL Compass</span>
+          </div>
+          <nav aria-label="Footer navigation" className="flex flex-wrap gap-5">
+            <Link to="/dashboard" className="hover:text-text-primary">Challenges</Link>
+            <Link to="/profile" className="hover:text-text-primary">Progress</Link>
+            <Link to="/xray" className="hover:text-text-primary">X-ray</Link>
+            <Link to="/playground" className="hover:text-text-primary">Playground</Link>
+            <a href="https://github.com/aradhyaxd-git/sql-compass" target="_blank" rel="noreferrer" className="hover:text-text-primary">GitHub</a>
+            <Link to="/privacy" className="hover:text-text-primary">Privacy</Link>
+            <Link to="/terms" className="hover:text-text-primary">Terms</Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   )
 }
