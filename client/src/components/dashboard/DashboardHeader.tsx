@@ -1,5 +1,5 @@
 import React from 'react'
-import { Sparkles, CheckCircle2, Award } from 'lucide-react'
+import { CheckCircle2, Award } from 'lucide-react'
 
 interface DashboardHeaderProps {
   firstName?: string
@@ -17,124 +17,50 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   totalXP,
 }) => {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 20,
-        marginBottom: 28,
-      }}
-    >
+    <div className="mb-7 flex flex-wrap items-start justify-between gap-5">
       <div>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '3px 8px',
-            borderRadius: 4,
-            background: 'var(--brand-muted)',
-            border: '1px solid var(--brand-border)',
-            color: 'var(--brand-primary)',
-            fontSize: 11,
-            fontFamily: 'var(--font-mono)',
-            marginBottom: 10,
-            letterSpacing: '0.04em',
-          }}
-        >
-          <Sparkles size={12} />
-          <span>INTERACTIVE PRACTICE TRACK</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <h1
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontWeight: 700,
-              fontSize: 26,
-              color: 'var(--text-primary)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
-          >
-            {firstName ? `Welcome back, ${firstName}` : username ? `Welcome back, @${username}` : 'SQL Challenges & Missions'}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="m-0 font-serif text-3xl leading-[1.12] font-medium tracking-tight text-text-primary sm:text-4xl">
+            {firstName ? `Welcome back, ${firstName}` : username ? `Welcome back, @${username}` : 'Challenges'}
           </h1>
           {username && (
-            <span
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
-                fontWeight: 600,
-                color: 'var(--brand-primary)',
-                background: 'var(--brand-muted)',
-                border: '1px solid var(--brand-border)',
-                padding: '2px 8px',
-                borderRadius: 6,
-              }}
-            >
+            <span className="rounded-md border border-brand-border bg-brand-muted px-2 py-0.5 font-mono text-xs font-semibold text-brand">
               @{username}
             </span>
           )}
         </div>
-        <p
-          style={{
-            fontSize: 14,
-            color: 'var(--text-secondary)',
-            marginTop: 6,
-            marginBottom: 0,
-            fontFamily: 'var(--font-sans)',
-            maxWidth: 620,
-            lineHeight: 1.55,
-          }}
-        >
+        <p className="mt-1.5 mb-0 max-w-[620px] font-sans text-sm leading-relaxed text-text-secondary">
           Master real-world SQL with hands-on practice, live database execution, and intelligent guided hints.
         </p>
       </div>
 
       {/* Progress Summary Cards */}
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <div
-          style={{
-            padding: '12px 18px',
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 8,
-            minWidth: 120,
-          }}
-        >
-          <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: 2 }}>
-            SOLVED
+      <div className="flex flex-wrap gap-3">
+        <div className="min-w-[124px] rounded-lg border border-border bg-subtle px-4.5 py-3">
+          <div className="mb-0.5 font-mono text-xs text-text-muted">
+            Solved
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <CheckCircle2 size={16} color="var(--status-online)" />
-            <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}>
+          <div className="flex items-center gap-1.5">
+            <CheckCircle2 size={16} className="shrink-0 text-online" />
+            <span className="font-display text-lg font-bold tabular-nums text-text-primary">
               {missionsCompleted}
             </span>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+            <span className="font-mono text-xs tabular-nums text-text-muted">
               / {totalMissions}
             </span>
           </div>
         </div>
 
-        <div
-          style={{
-            padding: '12px 18px',
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 8,
-            minWidth: 120,
-          }}
-        >
-          <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: 2 }}>
-            EXPERIENCE
+        <div className="min-w-[124px] rounded-lg border border-border bg-subtle px-4.5 py-3">
+          <div className="mb-0.5 font-mono text-xs text-text-muted">
+            Experience
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Award size={16} color="var(--status-xp)" />
-            <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}>
+          <div className="flex items-center gap-1.5">
+            <Award size={16} className="shrink-0 text-xp" />
+            <span className="font-display text-lg font-bold tabular-nums text-text-primary">
               {totalXP}
             </span>
-            <span style={{ fontSize: 11, color: 'var(--status-xp)', fontFamily: 'var(--font-mono)' }}>
+            <span className="font-mono text-xs text-xp">
               XP
             </span>
           </div>

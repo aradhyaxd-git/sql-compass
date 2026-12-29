@@ -30,27 +30,18 @@ export default function UserAvatar({
 }: UserAvatarProps) {
   const [imageError, setImageError] = useState(false)
   const initials = getInitials(name)
-  const borderRadius = shape === 'circle' ? '50%' : 10
+  const radiusClass = shape === 'circle' ? 'rounded-full' : 'rounded-[10px]'
 
   const shouldRenderImage = Boolean(imageUrl && !imageError)
 
   return (
     <div
-      className={className}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden border-[1.5px] border-brand-border bg-brand-muted ${radiusClass} ${className}`}
       style={{
         width: size,
         height: size,
         minWidth: size,
         minHeight: size,
-        borderRadius,
-        position: 'relative',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        border: '1.5px solid var(--brand-border)',
-        background: 'linear-gradient(135deg, var(--brand-muted) 0%, rgba(56, 189, 248, 0.12) 100%)',
-        flexShrink: 0,
         ...style,
       }}
     >
@@ -61,23 +52,13 @@ export default function UserAvatar({
           referrerPolicy="no-referrer"
           crossOrigin="anonymous"
           onError={() => setImageError(true)}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            borderRadius,
-            display: 'block',
-          }}
+          className={`block h-full w-full object-cover ${radiusClass}`}
         />
       ) : (
         <span
+          className="select-none font-display font-bold tracking-[0.02em] text-brand"
           style={{
-            fontFamily: 'var(--font-display)',
-            fontWeight: 700,
-            fontSize: Math.max(11, Math.round(size * 0.38)),
-            color: 'var(--brand-primary)',
-            letterSpacing: '0.02em',
-            userSelect: 'none',
+            fontSize: Math.max(12, Math.round(size * 0.38)),
           }}
         >
           {initials}

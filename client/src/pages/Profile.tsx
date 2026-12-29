@@ -1,7 +1,16 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
-import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { Link, useNavigate } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts'
 import {
   Compass,
   Award,
@@ -17,6 +26,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  ArrowUpRight,
 } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
@@ -26,64 +36,28 @@ import Alert from '@/components/ui/Alert'
 import Input from '@/components/ui/Input'
 import { toast } from 'sonner'
 import { useUserStats, useAttemptHistory } from '@/hooks/useProfile'
+import { RANKS as SHARED_RANKS } from '@/constants/ranks'
+import { cn } from '@/lib/cn'
 
-const RANKS = [
-  { label: 'Explorer', xpMin: 0 },
-  { label: 'Navigator', xpMin: 500 },
-  { label: 'Query Architect', xpMin: 1500 },
-  { label: 'Data Specialist', xpMin: 3000 },
-  { label: 'SQL Grandmaster', xpMin: 6000 },
-]
+const RANKS = SHARED_RANKS.map((r) => ({ label: r.name, xpMin: r.minXP }))
 
-function StatCard({ label, value, icon: Icon }: { label: string; value: string; icon: any }) {
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string
+  value: string
+  icon: typeof CheckCircle2
+}) {
   return (
-    <div
-      style={{
-        padding: '18px 20px',
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        borderRadius: 10,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 16,
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: 38,
-          height: 38,
-          borderRadius: 8,
-          background: 'var(--brand-muted)',
-          border: '1px solid var(--brand-border)',
-          color: 'var(--brand-primary)',
-        }}
-      >
+    <div className="flex items-center gap-4 rounded-xl border border-border bg-card px-5 py-4">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-brand-border bg-brand-muted text-brand">
         <Icon size={18} />
       </div>
-      <div>
-        <div
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            color: 'var(--text-muted)',
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            marginBottom: 2,
-          }}
-        >
-          {label}
-        </div>
-        <div
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontWeight: 700,
-            fontSize: 22,
-            color: 'var(--text-primary)',
-          }}
-        >
+      <div className="min-w-0">
+        <div className="text-xs font-medium text-text-muted">{label}</div>
+        <div className="font-display text-2xl font-semibold tracking-tight text-text-primary tabular-nums">
           {value}
         </div>
       </div>
@@ -97,14 +71,33 @@ export default function Profile() {
   const { data: stats, isLoading: statsLoading } = useUserStats()
   const { data: attempts } = useAttemptHistory()
 
-  // 2FA state
   const [isSettingUp2FA, setIsSettingUp2FA] = useState(false)
   const [setupData, setSetupData] = useState<{ secret: string; qrCodeUrl: string } | null>(null)
   const [setupCode, setSetupCode] = useState('')
   const [is2FASubmitting, setIs2FASubmitting] = useState(false)
-  const [twoFactorMessage, setTwoFactorMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [twoFactorMessage, setTwoFactorMessage] = useState<{
+    type: 'success' | 'error'
+    text: string
+  } | null>(null)
   const [copiedSecret, setCopiedSecret] = useState(false)
   const [showSecuritySettings, setShowSecuritySettings] = useState(false)
+
+  const activityByDay = useMemo(() => {
+    if (!attempts || attempts.length === 0) return []
+    const buckets = new Map<string, { day: string; matched: number; differs: number; sortKey: number }>()
+    for (const attempt of attempts) {
+      const date = new Date(attempt.executedAt)
+      const key = date.toISOString().slice(0, 10)
+      const label = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+      const entry = buckets.get(key) ?? { day: label, matched: 0, differs: 0, sortKey: date.getTime() }
+      if (attempt.status === 'success') entry.matched += 1
+      else entry.differs += 1
+      buckets.set(key, entry)
+    }
+    return Array.from(buckets.values())
+      .sort((a, b) => a.sortKey - b.sortKey)
+      .slice(-10)
+  }, [attempts])
 
   const handleSignOut = async () => {
     await signOut()
@@ -119,9 +112,10 @@ export default function Profile() {
       const data = await setup2FA()
       setSetupData(data)
       setIsSettingUp2FA(true)
-    } catch (err: any) {
-      setTwoFactorMessage({ type: 'error', text: err.message || 'Failed to start 2FA setup' })
-      toast.error(err.message || 'Failed to start 2FA setup')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to start 2FA setup'
+      setTwoFactorMessage({ type: 'error', text: msg })
+      toast.error(msg)
     } finally {
       setIs2FASubmitting(false)
     }
@@ -134,13 +128,19 @@ export default function Profile() {
     setTwoFactorMessage(null)
     try {
       await confirm2FA(setupCode)
-      setTwoFactorMessage({ type: 'success', text: 'Two-factor authentication enabled successfully!' })
-      toast.success('Two-factor authentication enabled successfully')
+      setTwoFactorMessage({
+        type: 'success',
+        text: 'Two-factor authentication enabled successfully.',
+      })
+      toast.success('Two-factor authentication enabled')
       setIsSettingUp2FA(false)
       setSetupData(null)
       setSetupCode('')
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Invalid 2FA code'
+    } catch (err: unknown) {
+      const maybeAxios = err as { response?: { data?: { message?: string } } }
+      const msg =
+        maybeAxios?.response?.data?.message ||
+        (err instanceof Error ? err.message : 'Invalid 2FA code')
       setTwoFactorMessage({ type: 'error', text: msg })
       toast.error(msg)
     } finally {
@@ -150,10 +150,9 @@ export default function Profile() {
 
   const handleCopySecret = () => {
     if (setupData?.secret) {
-      navigator.clipboard.writeText(setupData.secret)
+      navigator.clipboard?.writeText(setupData.secret).catch(() => {})
       setCopiedSecret(true)
-      toast.success('2FA secret copied to clipboard')
-      setTimeout(() => setCopiedSecret(false), 2000)
+      window.setTimeout(() => setCopiedSecret(false), 1800)
     }
   }
 
@@ -168,595 +167,400 @@ export default function Profile() {
   }
 
   const currentRank = RANKS[stats?.rank?.index ?? 0] || RANKS[0]
-  const xpProgress = stats ? Math.min((stats.totalXP / (stats.rank.nextXP ?? stats.totalXP + 500)) * 100, 100) : 0
   const xpCurrentLevel = stats?.totalXP ?? 0
   const xpNextLevel = stats?.rank.nextXP ?? xpCurrentLevel + 500
+  const xpProgress = Math.min(1, Math.max(0, xpCurrentLevel / Math.max(1, xpNextLevel)))
 
   return (
     <>
       <Navbar />
-      <main
-        style={{
-          minHeight: '100vh',
-          background: 'var(--bg-canvas)',
-          paddingTop: 54,
-          display: 'flex',
-          flexDirection: 'column',
-          transition: 'background-color 0.2s ease',
-        }}
-      >
-        {/* Profile Header */}
-        <div
-          style={{
-            borderBottom: '1px solid var(--border-default)',
-            background: 'var(--bg-card)',
-            padding: '36px 24px 28px',
-          }}
-        >
-          <div
-            style={{
-              maxWidth: 960,
-              margin: '0 auto',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 20,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+      <main className="flex min-h-screen flex-col bg-canvas pt-[54px] transition-colors">
+        {/* Header */}
+        <header className="border-b border-border bg-card px-6 py-8">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-5">
+            <div className="flex items-center gap-4">
               <UserAvatar
                 imageUrl={user?.imageUrl}
                 name={user?.fullName || user?.firstName}
                 size={56}
                 shape="rounded"
               />
-
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-                  <h1
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontWeight: 700,
-                      fontSize: 22,
-                      color: 'var(--text-primary)',
-                      letterSpacing: '-0.02em',
-                      margin: 0,
-                    }}
-                  >
-                    {user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? 'Learner Profile'}
+                <div className="mb-1.5 flex flex-wrap items-center gap-2.5">
+                  <h1 className="font-display text-xl font-semibold tracking-tight text-text-primary">
+                    {user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? 'Progress'}
                   </h1>
                   {user?.username && (
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: 'var(--brand-primary)',
-                        background: 'var(--brand-muted)',
-                        border: '1px solid var(--brand-border)',
-                        padding: '2px 8px',
-                        borderRadius: 6,
-                        letterSpacing: '0.02em',
-                      }}
-                    >
+                    <span className="rounded-md border border-brand-border bg-brand-muted px-2 py-0.5 font-mono text-xs font-medium text-brand">
                       @{user.username}
                     </span>
                   )}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '3px 10px',
-                      borderRadius: 6,
-                      background: 'var(--brand-muted)',
-                      border: '1px solid var(--brand-border)',
-                    }}
-                  >
-                    <Compass size={13} color="var(--brand-primary)" />
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 11,
-                        fontWeight: 600,
-                        color: 'var(--brand-primary)',
-                      }}
-                    >
-                      {currentRank.label}
-                    </span>
-                  </div>
-
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-brand-border bg-brand-muted px-2.5 py-0.5 font-mono text-xs font-medium text-brand">
+                    <Compass size={13} />
+                    {currentRank.label}
+                  </span>
                   {user?.role === 'admin' && (
-                    <div
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        padding: '3px 8px',
-                        borderRadius: 6,
-                        background: 'rgba(234, 179, 8, 0.15)',
-                        border: '1px solid rgba(234, 179, 8, 0.3)',
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 10,
-                        fontWeight: 700,
-                        color: 'var(--brand-accent)',
-                      }}
-                    >
-                      ADMIN
-                    </div>
+                    <span className="rounded-md border border-warning/30 bg-warning-bg px-2 py-0.5 font-mono text-xs font-semibold text-warning">
+                      Admin
+                    </span>
                   )}
                 </div>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={handleSignOut}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 14px',
-                borderRadius: 6,
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-default)',
-                color: 'var(--status-danger)',
-                fontSize: 13,
-                fontFamily: 'var(--font-sans)',
-                fontWeight: 500,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = 'var(--status-danger)'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = 'var(--border-default)'
-              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-subtle px-3.5 py-2 text-xs font-medium text-danger transition-colors hover:border-danger"
             >
               <LogOut size={14} />
-              <span>Sign Out</span>
+              <span>Sign out</span>
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Profile Content */}
-        <div style={{ maxWidth: 960, margin: '0 auto', width: '100%', padding: '32px 24px', flex: 1 }}>
-          {/* Stat Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 24 }}>
-            <StatCard label="Challenges Solved" value={String(stats?.missionsCompleted ?? 0)} icon={CheckCircle2} />
-            <StatCard label="Queries Executed" value={String(stats?.queriesExecuted ?? 0)} icon={Terminal} />
-            <StatCard label="Total Experience" value={`${stats?.totalXP ?? 0} XP`} icon={Award} />
+        {/* Body */}
+        <div className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-6 py-8">
+          {/* Stats */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatCard
+              label="Challenges solved"
+              value={String(stats?.missionsCompleted ?? 0)}
+              icon={CheckCircle2}
+            />
+            <StatCard
+              label="Queries executed"
+              value={String(stats?.queriesExecuted ?? 0)}
+              icon={Terminal}
+            />
+            <StatCard label="Total XP" value={`${stats?.totalXP ?? 0} XP`} icon={Award} />
           </div>
 
-          {/* XP Level Progress Bar */}
-          <div
-            style={{
-              padding: 20,
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)',
-              borderRadius: 10,
-              marginBottom: 28,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>
-                EXPERIENCE PROGRESS
-              </span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600, color: 'var(--brand-primary)' }}>
+          {/* XP bar */}
+          <section className="rounded-xl border border-border bg-card p-5">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="text-xs font-medium text-text-muted">Experience progress</span>
+              <span className="font-mono text-xs font-semibold text-brand tabular-nums">
                 {xpCurrentLevel} / {xpNextLevel} XP
               </span>
             </div>
-            <div style={{ height: 6, background: 'var(--bg-subtle)', borderRadius: 999, overflow: 'hidden' }}>
+            <div className="h-1.5 overflow-hidden rounded-full bg-subtle">
               <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${xpProgress}%` }}
-                style={{ height: '100%', background: 'var(--brand-primary)', borderRadius: 999 }}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: xpProgress }}
+                transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+                className="h-full w-full origin-left rounded-full bg-brand"
               />
             </div>
-          </div>
+          </section>
+
+          {/* Real attempt activity chart (only when real attempts exist) */}
+          {activityByDay.length > 0 && (
+            <section className="rounded-xl border border-border bg-card p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-sm font-semibold text-text-primary">
+                  Recent activity
+                </h2>
+                <div className="flex items-center gap-4 text-xs text-text-secondary">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-brand" />
+                    Matched
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-danger/80" />
+                    Differs
+                  </span>
+                </div>
+              </div>
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={activityByDay} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+                    <XAxis
+                      dataKey="day"
+                      tick={{ fill: 'var(--text-muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}
+                      axisLine={{ stroke: 'var(--border-default)' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fill: 'var(--text-muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'var(--bg-subtle)' }}
+                      contentStyle={{
+                        backgroundColor: 'var(--bg-elevated)',
+                        border: '1px solid var(--border-default)',
+                        borderRadius: 8,
+                        fontSize: 12,
+                        fontFamily: 'var(--font-mono)',
+                        color: 'var(--text-primary)',
+                      }}
+                    />
+                    <Bar dataKey="matched" name="Matched" stackId="a" fill="var(--brand-primary)" radius={[0, 0, 3, 3]} />
+                    <Bar dataKey="differs" name="Differs" stackId="a" fill="var(--status-danger)" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
+          )}
 
           {/* Security Settings Accordion */}
-          <div
-            style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)',
-              borderRadius: 10,
-              marginBottom: 28,
-              overflow: 'hidden',
-              transition: 'border-color 0.15s ease',
-            }}
-          >
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
             <button
               type="button"
               onClick={() => setShowSecuritySettings((prev) => !prev)}
-              style={{
-                width: '100%',
-                padding: '14px 20px',
-                background: 'transparent',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
+              className="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-subtle/50"
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div className="flex items-center gap-3">
                 <div
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 6,
-                    background: user?.twoFactorEnabled ? 'rgba(34, 197, 94, 0.1)' : 'var(--brand-muted)',
-                    border: `1px solid ${user?.twoFactorEnabled ? 'rgba(34, 197, 94, 0.3)' : 'var(--brand-border)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: user?.twoFactorEnabled ? 'var(--status-success, #22c55e)' : 'var(--brand-primary)',
-                  }}
+                  className={cn(
+                    'flex h-8 w-8 items-center justify-center rounded-md border',
+                    user?.twoFactorEnabled
+                      ? 'border-online/30 bg-online-bg text-online'
+                      : 'border-brand-border bg-brand-muted text-brand'
+                  )}
                 >
                   {user?.twoFactorEnabled ? <ShieldCheck size={16} /> : <Shield size={16} />}
                 </div>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
-                      Two-Factor Authentication
+                  <div className="flex items-center gap-2">
+                    <span className="font-display text-sm font-semibold text-text-primary">
+                      Two-factor authentication
                     </span>
-                    {user?.twoFactorEnabled ? (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          padding: '2px 8px',
-                          borderRadius: 4,
-                          background: 'rgba(34, 197, 94, 0.1)',
-                          border: '1px solid rgba(34, 197, 94, 0.3)',
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: 10,
-                          fontWeight: 600,
-                          color: 'var(--status-success, #22c55e)',
-                        }}
-                      >
-                        <CheckCircle2 size={11} />
-                        Active
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          padding: '2px 8px',
-                          borderRadius: 4,
-                          background: 'var(--bg-subtle)',
-                          border: '1px solid var(--border-default)',
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: 10,
-                          fontWeight: 500,
-                          color: 'var(--text-muted)',
-                        }}
-                      >
-                        Disabled
-                      </span>
-                    )}
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-xs font-medium',
+                        user?.twoFactorEnabled
+                          ? 'border border-online/30 bg-online-bg text-online'
+                          : 'border border-border bg-subtle text-text-muted'
+                      )}
+                    >
+                      {user?.twoFactorEnabled ? (
+                        <>
+                          <CheckCircle2 size={11} />
+                          Active
+                        </>
+                      ) : (
+                        'Off'
+                      )}
+                    </span>
                   </div>
-                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: 0, marginTop: 2 }}>
-                    TOTP Authenticator (Google Authenticator, Authy, 1Password)
+                  <p className="mt-0.5 text-xs text-text-muted">
+                    TOTP authenticator app (Google Authenticator, Authy, 1Password)
                   </p>
                 </div>
               </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>
-                <span>{showSecuritySettings ? 'Hide Settings' : 'Security Settings'}</span>
+              <div className="flex items-center gap-1.5 text-xs text-text-muted">
+                <span>{showSecuritySettings ? 'Hide' : 'Manage'}</span>
                 {showSecuritySettings ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
               </div>
             </button>
 
-            {showSecuritySettings && (
-              <div
-                style={{
-                  padding: '18px 20px 22px',
-                  borderTop: '1px solid var(--border-default)',
-                  background: 'var(--bg-subtle)',
-                }}
-              >
-                {twoFactorMessage && (
-                  <div style={{ marginBottom: 16 }}>
-                    <Alert
-                      type={twoFactorMessage.type}
-                      message={twoFactorMessage.text}
-                      onClose={() => setTwoFactorMessage(null)}
-                    />
-                  </div>
-                )}
-
-                {isSettingUp2FA ? (
-                  <form
-                    onSubmit={handleConfirm2FA}
-                    style={{
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border-default)',
-                      borderRadius: 8,
-                      padding: 20,
-                    }}
-                  >
-                    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 24, alignItems: 'center', flexWrap: 'wrap' }}>
-                      {setupData?.qrCodeUrl && (
-                        <div
-                          style={{
-                            background: '#ffffff',
-                            padding: 10,
-                            borderRadius: 8,
-                            display: 'inline-block',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                          }}
-                        >
-                          <img src={setupData.qrCodeUrl} alt="2FA QR Code" style={{ width: 140, height: 140, display: 'block' }} />
-                        </div>
-                      )}
-                      <div>
-                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
-                          1. Scan QR code or copy key
-                        </div>
-                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
-                          Open your authenticator app (Google Authenticator, Authy, 1Password) and scan this QR code.
-                        </p>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-                          <code
-                            style={{
-                              fontFamily: 'var(--font-mono)',
-                              fontSize: 11,
-                              padding: '6px 10px',
-                              borderRadius: 6,
-                              background: 'var(--bg-card)',
-                              border: '1px solid var(--border-default)',
-                              color: 'var(--brand-primary)',
-                              letterSpacing: '0.05em',
-                            }}
-                          >
-                            {setupData?.secret}
-                          </code>
-                          <button
-                            type="button"
-                            onClick={handleCopySecret}
-                            style={{
-                              padding: '6px 10px',
-                              borderRadius: 6,
-                              background: 'var(--bg-card)',
-                              border: '1px solid var(--border-default)',
-                              color: 'var(--text-secondary)',
-                              fontFamily: 'var(--font-sans)',
-                              fontSize: 11,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            {copiedSecret ? <Check size={12} color="var(--status-online)" /> : <Copy size={12} />}
-                            <span>{copiedSecret ? 'Copied' : 'Copy'}</span>
-                          </button>
-                        </div>
-
-                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
-                          2. Enter 6-digit code
-                        </div>
-                        <div style={{ display: 'flex', gap: 8, maxWidth: 320 }}>
-                          <Input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={6}
-                            value={setupCode}
-                            onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, ''))}
-                            placeholder="000000"
-                            required
-                            style={{
-                              width: 140,
-                              textAlign: 'center',
-                              letterSpacing: '0.2em',
-                              fontSize: 16,
-                            }}
-                          />
-                          <button
-                            type="submit"
-                            disabled={is2FASubmitting || setupCode.length !== 6}
-                            style={{
-                              padding: '8px 16px',
-                              borderRadius: 6,
-                              background: 'var(--brand-primary)',
-                              border: 'none',
-                              color: '#ffffff',
-                              fontFamily: 'var(--font-sans)',
-                              fontSize: 12,
-                              fontWeight: 600,
-                              cursor: is2FASubmitting || setupCode.length !== 6 ? 'not-allowed' : 'pointer',
-                              opacity: is2FASubmitting || setupCode.length !== 6 ? 0.6 : 1,
-                            }}
-                          >
-                            {is2FASubmitting ? <Loader2 size={13} className="animate-spin" /> : <span>Confirm & Activate</span>}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsSettingUp2FA(false)
-                              setSetupData(null)
-                              setSetupCode('')
-                            }}
-                            style={{
-                              padding: '8px 12px',
-                              borderRadius: 6,
-                              background: 'transparent',
-                              border: '1px solid var(--border-default)',
-                              color: 'var(--text-muted)',
-                              fontFamily: 'var(--font-sans)',
-                              fontSize: 12,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Cancel
-                          </button>
-                        </div>
+            <AnimatePresence initial={false}>
+              {showSecuritySettings && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                  className="overflow-hidden border-t border-border bg-subtle"
+                >
+                  <div className="px-5 py-4">
+                    {twoFactorMessage && (
+                      <div className="mb-4">
+                        <Alert
+                          type={twoFactorMessage.type}
+                          message={twoFactorMessage.text}
+                          onClose={() => setTwoFactorMessage(null)}
+                        />
                       </div>
-                    </div>
-                  </form>
-                ) : (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-                      {user?.twoFactorEnabled
-                        ? 'Switching devices? Re-enroll your authenticator app by scanning a new QR code.'
-                        : 'Protect your account by enrolling an authenticator app.'}
-                    </p>
+                    )}
 
-                    <button
-                      type="button"
-                      onClick={handleStartSetup2FA}
-                      disabled={is2FASubmitting}
-                      style={{
-                        padding: '8px 14px',
-                        borderRadius: 6,
-                        background: 'var(--bg-card)',
-                        border: '1px solid var(--border-default)',
-                        color: 'var(--text-primary)',
-                        fontFamily: 'var(--font-sans)',
-                        fontSize: 12,
-                        fontWeight: 500,
-                        cursor: is2FASubmitting ? 'not-allowed' : 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      {is2FASubmitting ? (
-                        <Loader2 size={13} className="animate-spin" />
-                      ) : (
-                        <KeyRound size={13} />
-                      )}
-                      <span>{user?.twoFactorEnabled ? 'Re-enroll Authenticator App (New Device)' : 'Enable Two-Factor Authentication'}</span>
-                    </button>
+                    {isSettingUp2FA ? (
+                      <form
+                        onSubmit={handleConfirm2FA}
+                        className="rounded-lg border border-border bg-card p-5"
+                      >
+                        <div className="flex flex-wrap items-center gap-6">
+                          {setupData?.qrCodeUrl && (
+                            <div className="inline-block rounded-lg bg-white p-2.5 shadow-sm">
+                              <img
+                                src={setupData.qrCodeUrl}
+                                alt="2FA QR Code"
+                                className="block h-36 w-36"
+                              />
+                            </div>
+                          )}
+                          <div className="min-w-[240px] flex-1 space-y-3">
+                            <div>
+                              <div className="text-xs font-semibold text-text-primary">
+                                1. Scan QR code or copy key
+                              </div>
+                              <p className="mt-1 text-xs text-text-muted">
+                                Open your authenticator app and scan this QR code.
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <code className="rounded-md border border-border bg-subtle px-2.5 py-1.5 font-mono text-xs text-brand">
+                                {setupData?.secret}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={handleCopySecret}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border bg-canvas px-2.5 py-1.5 text-xs text-text-secondary transition-colors hover:text-text-primary"
+                              >
+                                {copiedSecret ? (
+                                  <Check size={12} className="text-online" />
+                                ) : (
+                                  <Copy size={12} />
+                                )}
+                                <span>{copiedSecret ? 'Copied' : 'Copy'}</span>
+                              </button>
+                            </div>
+
+                            <div>
+                              <div className="mb-1.5 text-xs font-semibold text-text-primary">
+                                2. Enter 6-digit code
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Input
+                                  type="text"
+                                  inputMode="numeric"
+                                  maxLength={6}
+                                  value={setupCode}
+                                  onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, ''))}
+                                  placeholder="000000"
+                                  required
+                                  className="w-36 text-center font-mono text-base tracking-[0.2em]"
+                                />
+                                <button
+                                  type="submit"
+                                  disabled={is2FASubmitting || setupCode.length !== 6}
+                                  className="inline-flex cursor-pointer items-center justify-center rounded-md bg-brand px-4 py-2 text-xs font-semibold text-brand-on transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  {is2FASubmitting ? (
+                                    <Loader2 size={14} className="animate-spin" />
+                                  ) : (
+                                    'Activate'
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsSettingUp2FA(false)
+                                    setSetupData(null)
+                                    setSetupCode('')
+                                  }}
+                                  className="cursor-pointer rounded-md border border-border bg-transparent px-3 py-2 text-xs text-text-secondary transition-colors hover:text-text-primary"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-xs text-text-secondary">
+                          {user?.twoFactorEnabled
+                            ? 'Switching devices? Re-enroll your authenticator app with a new QR code.'
+                            : 'Protect your account by enrolling an authenticator app.'}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleStartSetup2FA}
+                          disabled={is2FASubmitting}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3.5 py-2 text-xs font-medium text-text-primary transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {is2FASubmitting ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <KeyRound size={13} />
+                          )}
+                          <span>
+                            {user?.twoFactorEnabled ? 'Re-enroll authenticator' : 'Enable 2FA'}
+                          </span>
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            )}
-          </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
 
-          {/* Attempt Activity History */}
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 14,
-              }}
-            >
-              <h2
-                style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: 16,
-                  fontWeight: 700,
-                  color: 'var(--text-primary)',
-                }}
-              >
-                Execution History
-              </h2>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
-                {attempts?.length ?? 0} total attempts
+          {/* Actionable History */}
+          <section>
+            <div className="mb-3.5 flex items-center justify-between">
+              <h2 className="font-display text-base font-semibold text-text-primary">History</h2>
+              <span className="font-mono text-xs text-text-muted tabular-nums">
+                {attempts?.length ?? 0} attempts
               </span>
             </div>
 
             {attempts && attempts.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
                 {attempts.map((attempt) => {
                   const isSuccess = attempt.status === 'success'
                   return (
-                    <motion.div
+                    <Link
                       key={attempt._id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      style={{
-                        padding: '12px 16px',
-                        background: 'var(--bg-card)',
-                        border: '1px solid var(--border-default)',
-                        borderRadius: 8,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 16,
-                      }}
+                      to={`/attempt/${attempt.assignmentId}`}
+                      className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-subtle/60"
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                      <div className="flex min-w-0 items-center gap-3">
                         {isSuccess ? (
-                          <CheckCircle2 size={16} color="var(--status-online)" style={{ flexShrink: 0 }} />
+                          <CheckCircle2 size={16} className="shrink-0 text-online" />
                         ) : (
-                          <AlertCircle size={16} color="var(--status-danger)" style={{ flexShrink: 0 }} />
+                          <AlertCircle size={16} className="shrink-0 text-danger" />
                         )}
-                        <div style={{ minWidth: 0 }}>
-                          <div
-                            style={{
-                              fontFamily: 'var(--font-sans)',
-                              fontSize: 13,
-                              fontWeight: 600,
-                              color: 'var(--text-primary)',
-                              marginBottom: 2,
-                            }}
-                          >
-                            {attempt.assignmentTitle}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 text-sm font-medium text-text-primary">
+                            <span className="truncate">{attempt.assignmentTitle}</span>
+                            <ArrowUpRight
+                              size={13}
+                              className="shrink-0 text-text-muted opacity-0 transition-opacity group-hover:opacity-100"
+                            />
                           </div>
-                          <div
-                            style={{
-                              fontFamily: 'var(--font-mono)',
-                              fontSize: 11,
-                              color: 'var(--text-muted)',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
+                          <div className="truncate font-mono text-xs text-text-muted">
                             {attempt.query}
                           </div>
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
+                      <div className="flex shrink-0 flex-col items-end">
                         <span
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: 11,
-                            fontWeight: 600,
-                            color: isSuccess ? 'var(--status-online)' : 'var(--status-danger)',
-                          }}
+                          className={cn(
+                            'font-mono text-xs font-medium',
+                            isSuccess ? 'text-online' : 'text-danger'
+                          )}
                         >
-                          {isSuccess ? 'PASS' : 'FAIL'}
+                          {isSuccess ? 'Matched' : 'Differs'}
                         </span>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>
+                        <span className="font-mono text-xs text-text-muted tabular-nums">
                           {new Date(attempt.executedAt).toLocaleDateString()}
                         </span>
                       </div>
-                    </motion.div>
+                    </Link>
                   )
                 })}
               </div>
             ) : (
-              <div
-                style={{
-                  padding: '36px 20px',
-                  textAlign: 'center',
-                  borderRadius: 8,
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border-default)',
-                  color: 'var(--text-secondary)',
-                  fontSize: 13,
-                  fontFamily: 'var(--font-sans)',
-                }}
-              >
-                No query attempts logged yet. Solve your first challenge in the workspace!
+              <div className="rounded-xl border border-border bg-card px-5 py-10 text-center text-sm text-text-secondary">
+                No attempts yet.{' '}
+                <Link to="/dashboard" className="font-medium text-brand hover:underline">
+                  Pick your first challenge
+                </Link>
+                .
               </div>
             )}
-          </div>
+          </section>
         </div>
 
         <Footer />

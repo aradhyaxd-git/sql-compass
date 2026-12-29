@@ -9,6 +9,25 @@ export interface AlertProps {
   style?: React.CSSProperties
 }
 
+const ALERT_VARIANTS = {
+  error: {
+    container: 'bg-danger-bg border-danger/30 text-danger',
+    Icon: AlertCircle,
+  },
+  success: {
+    container: 'bg-online-bg border-brand-border text-online',
+    Icon: CheckCircle2,
+  },
+  warning: {
+    container: 'bg-warning-bg border-warning/30 text-warning',
+    Icon: AlertTriangle,
+  },
+  info: {
+    container: 'bg-brand-muted border-brand-border text-brand',
+    Icon: Info,
+  },
+} as const
+
 export const Alert: React.FC<AlertProps> = ({
   type = 'error',
   title,
@@ -16,56 +35,18 @@ export const Alert: React.FC<AlertProps> = ({
   onClose,
   style,
 }) => {
-  const configs = {
-    error: {
-      bg: 'var(--status-danger-bg)',
-      border: 'rgba(244, 63, 94, 0.3)',
-      color: 'var(--status-danger)',
-      Icon: AlertCircle,
-    },
-    success: {
-      bg: 'rgba(34, 197, 94, 0.1)',
-      border: 'rgba(34, 197, 94, 0.3)',
-      color: 'var(--status-success, #22c55e)',
-      Icon: CheckCircle2,
-    },
-    warning: {
-      bg: 'rgba(234, 179, 8, 0.1)',
-      border: 'rgba(234, 179, 8, 0.3)',
-      color: '#eab308',
-      Icon: AlertTriangle,
-    },
-    info: {
-      bg: 'var(--brand-muted)',
-      border: 'var(--brand-border)',
-      color: 'var(--brand-primary)',
-      Icon: Info,
-    },
-  }
-
-  const { bg, border, color, Icon } = configs[type]
+  const { container, Icon } = ALERT_VARIANTS[type]
 
   return (
     <div
-      style={{
-        padding: '10px 14px',
-        borderRadius: 8,
-        background: bg,
-        border: `1px solid ${border}`,
-        color,
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 10,
-        fontFamily: 'var(--font-sans)',
-        fontSize: 12,
-        lineHeight: 1.4,
-        ...style,
-      }}
+      role={type === 'error' ? 'alert' : 'status'}
+      style={style}
+      className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 font-sans text-xs leading-[1.4] ${container}`}
     >
-      <Icon size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-      <div style={{ flex: 1 }}>
+      <Icon size={16} className="mt-px shrink-0" />
+      <div className="flex-1">
         {title && (
-          <div style={{ fontWeight: 600, marginBottom: 2 }}>
+          <div className="mb-0.5 font-semibold">
             {title}
           </div>
         )}
@@ -75,17 +56,8 @@ export const Alert: React.FC<AlertProps> = ({
         <button
           type="button"
           onClick={onClose}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'inherit',
-            opacity: 0.7,
-            cursor: 'pointer',
-            padding: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          aria-label="Dismiss alert"
+          className="flex cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0.5 text-current opacity-70 transition-opacity duration-150 hover:opacity-100"
         >
           <X size={14} />
         </button>

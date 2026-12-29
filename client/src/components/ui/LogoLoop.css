@@ -1,0 +1,331 @@
+.logoloop {
+  position: relative;
+  overflow: hidden;
+  --logoloop-gap: 32px;
+  --logoloop-logoHeight: 28px;
+  --logoloop-muted: 1;
+}
+
+.logoloop--vertical {
+  height: 100%;
+  display: inline-block;
+}
+
+.logoloop--fade:not(.logoloop--vertical) {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+}
+
+.logoloop--fade.logoloop--vertical {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+}
+
+.logoloop--fade-color::before,
+.logoloop--fade-color::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.logoloop--fade-color:not(.logoloop--vertical)::before,
+.logoloop--fade-color:not(.logoloop--vertical)::after {
+  top: 0;
+  bottom: 0;
+  width: clamp(24px, 8%, 120px);
+}
+
+.logoloop--fade-color:not(.logoloop--vertical)::before {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    var(--logoloop-fadeColor, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.logoloop--fade-color:not(.logoloop--vertical)::after {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    var(--logoloop-fadeColor, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.logoloop--fade-color.logoloop--vertical::before,
+.logoloop--fade-color.logoloop--vertical::after {
+  left: 0;
+  right: 0;
+  height: clamp(24px, 8%, 120px);
+}
+
+.logoloop--fade-color.logoloop--vertical::before {
+  top: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--logoloop-fadeColor, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.logoloop--fade-color.logoloop--vertical::after {
+  bottom: 0;
+  background: linear-gradient(
+    to top,
+    var(--logoloop-fadeColor, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.logoloop--draggable {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.logoloop--draggable.logoloop--vertical {
+  touch-action: pan-x;
+}
+
+.logoloop--dragging {
+  cursor: grabbing;
+}
+
+.logoloop--intro {
+  animation: logoloop-intro 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes logoloop-intro {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.logoloop__track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.logoloop--vertical .logoloop__track {
+  flex-direction: column;
+  height: max-content;
+  width: 100%;
+}
+
+.logoloop__list {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.logoloop--vertical .logoloop__list {
+  flex-direction: column;
+}
+
+.logoloop__item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  margin-right: var(--logoloop-gap);
+  font-size: var(--logoloop-logoHeight);
+  line-height: 1;
+  position: relative;
+}
+
+.logoloop--vertical .logoloop__item {
+  margin-right: 0;
+  margin-bottom: var(--logoloop-gap);
+}
+
+.logoloop__item-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  color: inherit;
+  opacity: var(--logoloop-muted);
+  transition:
+    opacity 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 240ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    filter 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform, opacity;
+}
+
+.logoloop__item-inner--below {
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.logoloop__node {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--logoloop-logoHeight);
+  flex-shrink: 0;
+}
+
+.logoloop__node > svg {
+  height: var(--logoloop-logoHeight);
+  width: var(--logoloop-logoHeight);
+  display: block;
+}
+
+.logoloop__image {
+  height: var(--logoloop-logoHeight);
+  width: auto;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.logoloop--muted .logoloop__image {
+  filter: grayscale(1);
+}
+
+.logoloop__label {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.logoloop__label--tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--text-primary, #141413);
+  color: var(--bg-canvas, #fcfbf8);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.logoloop__link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 6px;
+}
+
+.logoloop__link:focus-visible {
+  outline: 2px solid var(--brand-primary, currentColor);
+  outline-offset: 4px;
+}
+
+.logoloop__item:hover .logoloop__item-inner,
+.logoloop__item:focus-within .logoloop__item-inner {
+  opacity: 1;
+  filter: none;
+}
+
+.logoloop--muted .logoloop__item:hover .logoloop__image,
+.logoloop--muted .logoloop__item:focus-within .logoloop__image {
+  filter: none;
+}
+
+.logoloop--scale-hover .logoloop__item:hover .logoloop__item-inner,
+.logoloop--scale-hover .logoloop__item:focus-within .logoloop__item-inner {
+  transform: scale(1.06);
+}
+
+.logoloop__item:hover .logoloop__label--tooltip,
+.logoloop__item:focus-within .logoloop__label--tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.logoloop--scale-hover .logoloop__track {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.logoloop--vertical.logoloop--scale-hover .logoloop__track {
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoloop--intro {
+    animation: none;
+  }
+
+  .logoloop--fade,
+  .logoloop--fade.logoloop--vertical {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .logoloop__track {
+    transform: translate3d(0, 0, 0) !important;
+    will-change: auto;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .logoloop__list {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 12px;
+  }
+
+  .logoloop__list[aria-hidden='true'] {
+    display: none;
+  }
+
+  .logoloop__item-inner {
+    transition: none;
+    opacity: 1;
+  }
+}

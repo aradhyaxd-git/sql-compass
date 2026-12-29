@@ -54,89 +54,38 @@ export default function ShortcutsModal({ isOpen, onClose }: Props) {
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-          }}
-        >
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(0, 0, 0, 0.65)',
-              backdropFilter: 'blur(6px)',
-            }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-[6px]"
           />
 
           {/* Modal Card */}
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Keyboard Shortcuts"
             initial={{ opacity: 0, scale: 0.95, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              position: 'relative',
-              width: '100%',
-              maxWidth: 480,
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)',
-              borderRadius: 12,
-              padding: '24px 28px',
-              boxShadow: 'var(--shadow-xl, 0 24px 48px rgba(0, 0, 0, 0.4))',
-              zIndex: 10000,
-              fontFamily: 'var(--font-sans)',
-            }}
+            className="relative z-[10000] w-full max-w-[480px] rounded-xl border border-border bg-elevated px-7 py-6 font-sans shadow-[var(--shadow-lg)]"
           >
             {/* Header */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 20,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: 30,
-                    height: 30,
-                    borderRadius: 6,
-                    background: 'var(--brand-muted)',
-                    color: 'var(--brand-primary)',
-                    border: '1px solid var(--brand-border)',
-                  }}
-                >
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-[30px] w-[30px] items-center justify-center rounded-md border border-brand-border bg-brand-muted text-brand">
                   <Keyboard size={16} />
                 </div>
                 <div>
-                  <h2
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontSize: 16,
-                      fontWeight: 700,
-                      color: 'var(--text-primary)',
-                      letterSpacing: '-0.01em',
-                      margin: 0,
-                    }}
-                  >
+                  <h2 className="m-0 font-display text-base font-bold tracking-[-0.01em] text-text-primary">
                     Keyboard Shortcuts
                   </h2>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  <span className="text-xs text-text-muted">
                     {isMac ? 'macOS profile active' : 'Windows / Linux profile active'}
                   </span>
                 </div>
@@ -146,61 +95,33 @@ export default function ShortcutsModal({ isOpen, onClose }: Props) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer',
-                  padding: 4,
-                  borderRadius: 4,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+                className="flex cursor-pointer items-center justify-center rounded border-0 bg-transparent p-1 text-text-muted transition-colors duration-150 hover:bg-subtle hover:text-text-primary"
               >
                 <X size={16} />
               </button>
             </div>
 
             {/* List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {shortcuts.map((s, i) => {
+            <div className="flex flex-col gap-2.5">
+              {shortcuts.map((s) => {
                 const Icon = s.icon
                 return (
                   <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '10px 12px',
-                      borderRadius: 6,
-                      background: 'var(--bg-subtle)',
-                      border: '1px solid var(--border-default)',
-                    }}
+                    key={s.description}
+                    className="flex items-center justify-between rounded-md border border-border bg-subtle px-3 py-2.5"
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <Icon size={14} color="var(--text-secondary)" />
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)' }}>
+                    <div className="flex items-center gap-2.5">
+                      <Icon size={14} className="shrink-0 text-text-secondary" />
+                      <span className="text-[13px] text-text-primary">
                         {s.description}
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      {s.keys.map((k, kIdx) => (
+                    <div className="flex shrink-0 items-center gap-1">
+                      {s.keys.map((k) => (
                         <kbd
-                          key={kIdx}
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: 11,
-                            fontWeight: 600,
-                            color: 'var(--text-secondary)',
-                            background: 'var(--bg-card)',
-                            border: '1px solid var(--border-default)',
-                            borderRadius: 4,
-                            padding: '2px 7px',
-                            boxShadow: 'var(--shadow-sm)',
-                          }}
+                          key={k}
+                          className="rounded border border-border bg-card px-[7px] py-0.5 font-mono text-xs font-semibold text-text-secondary shadow-[var(--shadow-sm)]"
                         >
                           {k}
                         </kbd>
@@ -212,26 +133,9 @@ export default function ShortcutsModal({ isOpen, onClose }: Props) {
             </div>
 
             {/* Footer tip */}
-            <div
-              style={{
-                marginTop: 18,
-                paddingTop: 12,
-                borderTop: '1px solid var(--border-subtle)',
-                fontSize: 12,
-                color: 'var(--text-muted)',
-                textAlign: 'center',
-                fontFamily: 'var(--font-mono)',
-              }}
-            >
+            <div className="mt-[18px] border-t border-border-subtle pt-3 text-center font-mono text-xs text-text-muted">
               Press{' '}
-              <kbd
-                style={{
-                  padding: '2px 6px',
-                  borderRadius: 3,
-                  border: '1px solid var(--border-default)',
-                  background: 'var(--bg-subtle)',
-                }}
-              >
+              <kbd className="rounded-[3px] border border-border bg-subtle px-1.5 py-0.5">
                 ?
               </kbd>{' '}
               anytime to toggle shortcuts

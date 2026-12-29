@@ -1,12 +1,32 @@
 import React, { useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { User, Lock, Loader2, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/context/AuthContext'
 import { AuthContextOutletType } from './AuthLayout'
 import Input from '@/components/ui/Input'
 import Alert from '@/components/ui/Alert'
-import Card from '@/components/ui/Card'
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null && 'response' in err) {
+    const res = err.response
+    if (typeof res === 'object' && res !== null && 'data' in res) {
+      const data = res.data
+      if (
+        typeof data === 'object' &&
+        data !== null &&
+        'message' in data &&
+        typeof data.message === 'string' &&
+        data.message
+      ) {
+        return data.message
+      }
+    }
+  }
+  if (err instanceof Error && err.message) return err.message
+  return fallback
+}
 
 export const LoginForm: React.FC = () => {
   const { signIn, signInWithGoogle } = useAuth()
@@ -17,6 +37,7 @@ export const LoginForm: React.FC = () => {
   const [password, setPassword] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const prefersReducedMotion = useReducedMotion()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -38,9 +59,8 @@ export const LoginForm: React.FC = () => {
         toast.success('Signed in successfully')
         navigate('/dashboard', { replace: true })
       }
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Authentication failed'
-      setErrorMessage(msg)
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, 'Authentication failed'))
     } finally {
       setIsSubmitting(false)
     }
@@ -49,61 +69,48 @@ export const LoginForm: React.FC = () => {
   const handleGoogleSignIn = async () => {
     try {
       await signInWithGoogle()
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to initiate Google authentication')
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, 'Failed to initiate Google authentication'))
     }
   }
 
   return (
-    <Card variant="elevated" padding="lg">
-      <div style={{ textAlign: 'center', marginBottom: 24 }}>
-        <h1
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 22,
-            fontWeight: 700,
-            color: 'var(--text-primary)',
-            letterSpacing: '-0.02em',
-            margin: '0 0 6px 0',
-          }}
-        >
+    <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
+      <div className="mb-6 text-center">
+        <h1 className="mb-1.5 font-display text-[22px] font-bold tracking-tight text-text-primary">
           Sign In
         </h1>
-        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+        <p className="font-sans text-[13px] text-text-muted">
           Enter your username and password to continue.
         </p>
       </div>
 
-      {errorMessage && (
-        <div style={{ marginBottom: 18 }}>
-          <Alert type="error" message={errorMessage} onClose={() => setErrorMessage(null)} />
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {errorMessage && (
+          <motion.div
+            key="login-error"
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -6, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.99 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.12 }
+                : { duration: 0.18, ease: [0.23, 1, 0.32, 1] }
+            }
+            className="mb-4.5"
+          >
+            <Alert type="error" message={errorMessage} onClose={() => setErrorMessage(null)} />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Google Sign In Button */}
       <button
         type="button"
         onClick={handleGoogleSignIn}
-        style={{
-          width: '100%',
-          padding: '10px 16px',
-          borderRadius: 8,
-          background: 'var(--bg-subtle)',
-          border: '1px solid var(--border-default)',
-          color: 'var(--text-primary)',
-          fontFamily: 'var(--font-sans)',
-          fontSize: 13,
-          fontWeight: 600,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 10,
-          cursor: 'pointer',
-          transition: 'background-color 0.15s ease, border-color 0.15s ease',
-          marginBottom: 20,
-        }}
+        className="mb-5 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-border-strong bg-elevated px-4 py-2.5 font-sans text-[13px] font-semibold text-text-primary transition-[background-color,border-color,transform] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-subtle active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 motion-reduce:active:scale-100"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path
             fill="#4285F4"
             d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -125,21 +132,14 @@ export const LoginForm: React.FC = () => {
       </button>
 
       {/* Divider */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          marginBottom: 20,
-        }}
-      >
-        <div style={{ flex: 1, height: 1, background: 'var(--border-default)' }} />
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>OR</span>
-        <div style={{ flex: 1, height: 1, background: 'var(--border-default)' }} />
+      <div className="mb-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-border" />
+        <span className="font-mono text-xs text-text-muted">OR</span>
+        <div className="h-px flex-1 bg-border" />
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
           label="Username"
           type="text"
@@ -150,33 +150,26 @@ export const LoginForm: React.FC = () => {
           placeholder="your_username"
           leftIcon={<User size={16} />}
           disabled={isSubmitting}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
         />
 
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+          <div className="mb-1.5 flex items-center justify-between">
             <label
-              style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: 12,
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-              }}
+              htmlFor="login-password"
+              className="font-sans text-xs font-medium text-text-secondary"
             >
               Password
             </label>
             <Link
               to="/auth/reset-password"
-              style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: 11,
-                color: 'var(--brand-primary)',
-                textDecoration: 'none',
-              }}
+              className="rounded-sm font-sans text-xs font-medium text-brand no-underline transition-colors hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
             >
               Forgot password?
             </Link>
           </div>
           <Input
+            id="login-password"
             type="password"
             autoComplete="current-password"
             value={password}
@@ -184,59 +177,60 @@ export const LoginForm: React.FC = () => {
             placeholder="••••••••"
             leftIcon={<Lock size={16} />}
             disabled={isSubmitting}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
           />
         </div>
 
-        <button
+        <motion.button
           type="submit"
           disabled={isSubmitting}
-          style={{
-            width: '100%',
-            padding: '11px 16px',
-            borderRadius: 8,
-            background: 'var(--brand-primary)',
-            border: 'none',
-            color: '#ffffff',
-            fontFamily: 'var(--font-sans)',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: isSubmitting ? 'not-allowed' : 'pointer',
-            opacity: isSubmitting ? 0.7 : 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            marginTop: 6,
-          }}
+          whileTap={prefersReducedMotion || isSubmitting ? undefined : { scale: 0.985 }}
+          transition={{ duration: 0.1, ease: [0.23, 1, 0.32, 1] }}
+          className="mt-1.5 flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-brand px-4 py-2.5 font-sans text-[13px] font-semibold text-brand-on transition-[background-color,opacity] duration-[120ms] hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSubmitting ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : (
-            <>
-              <span>Sign In</span>
-              <ArrowRight size={15} />
-            </>
-          )}
-        </button>
+          <AnimatePresence mode="wait" initial={false}>
+            {isSubmitting ? (
+              <motion.span
+                key="submitting"
+                initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.14, ease: [0.23, 1, 0.32, 1] }}
+                className="inline-flex items-center gap-2"
+              >
+                <Loader2 size={15} className="animate-spin" />
+                <span>Signing in…</span>
+              </motion.span>
+            ) : (
+              <motion.span
+                key="idle"
+                initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.14, ease: [0.23, 1, 0.32, 1] }}
+                className="inline-flex items-center gap-2"
+              >
+                <span>Sign In</span>
+                <ArrowRight size={15} />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
       </form>
 
       {/* Switch to Register */}
-      <div style={{ marginTop: 22, textAlign: 'center' }}>
-        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+      <div className="mt-5.5 text-center">
+        <p className="font-sans text-[13px] text-text-muted">
           Don't have an account?{' '}
           <Link
             to="/auth/register"
-            style={{
-              color: 'var(--brand-primary)',
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
+            className="rounded-sm font-semibold text-brand no-underline transition-colors hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
           >
             Create account
           </Link>
         </p>
       </div>
-    </Card>
+    </div>
   )
 }
 

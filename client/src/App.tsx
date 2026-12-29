@@ -13,6 +13,8 @@ const RegisterForm = lazy(() => import('@/components/auth/RegisterForm'))
 const PasswordResetForm = lazy(() => import('@/components/auth/PasswordResetForm'))
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'))
 const TermsOfService = lazy(() => import('@/pages/TermsOfService'))
+const XRayPrototype = lazy(() => import('@/pages/XRayPrototype'))
+const Playground = lazy(() => import('@/pages/Playground'))
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Attempt = lazy(() => import('@/pages/Attempt'))
 const Profile = lazy(() => import('@/pages/Profile'))
@@ -81,6 +83,8 @@ export default function App() {
 
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<TermsOfService />} />
+              <Route path="/xray" element={<XRayPrototype />} />
+              <Route path="/playground" element={<Playground />} />
 
               {/* Protected */}
               <Route

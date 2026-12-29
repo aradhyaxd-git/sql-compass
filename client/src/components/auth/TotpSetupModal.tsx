@@ -17,6 +17,26 @@ interface TotpSetupModalProps {
   onCancel: () => void
 }
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null && 'response' in err) {
+    const res = err.response
+    if (typeof res === 'object' && res !== null && 'data' in res) {
+      const data = res.data
+      if (
+        typeof data === 'object' &&
+        data !== null &&
+        'message' in data &&
+        typeof data.message === 'string' &&
+        data.message
+      ) {
+        return data.message
+      }
+    }
+  }
+  if (err instanceof Error && err.message) return err.message
+  return fallback
+}
+
 export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
   isOpen,
   challengeToken,
@@ -56,8 +76,8 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
       await confirm2FASetupWithChallenge(challengeToken, code)
       toast.success('Two-factor authentication configured successfully')
       onSuccess()
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Invalid 2FA code'
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, 'Invalid 2FA code')
       setErrorMessage(msg)
       toast.error(msg)
     } finally {
@@ -70,38 +90,20 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
       isOpen={isOpen}
       onClose={onCancel}
       title="Set Up Two-Factor Authentication"
-      description={`2FA is required for all SQL-Compass accounts. Scan this QR code with Google Authenticator, Authy, or 1Password${username || email ? ` to protect ${username || email}` : ''}.`}
+      description={`2FA is required for all SQL Compass accounts. Scan this QR code with Google Authenticator, Authy, or 1Password${username || email ? ` to protect ${username || email}` : ''}.`}
       maxWidth={440}
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {errorMessage && <Alert type="error" message={errorMessage} onClose={() => setErrorMessage(null)} />}
 
-        {/* QR Code Container */}
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <div
-            style={{
-              background: '#ffffff',
-              padding: 12,
-              borderRadius: 10,
-              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
-              display: 'inline-block',
-            }}
-          >
+        {/* QR Code Container (white backing required for scanner contrast in dark mode) */}
+        <div className="flex justify-center">
+          <div className="inline-block rounded-lg border border-border bg-white p-3 shadow-sm">
             {qrCodeUrl ? (
-              <img src={qrCodeUrl} alt="2FA QR Code" style={{ width: 148, height: 148, display: 'block' }} />
+              <img src={qrCodeUrl} alt="2FA QR Code" className="block h-[148px] w-[148px]" />
             ) : (
-              <div
-                style={{
-                  width: 148,
-                  height: 148,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#666',
-                  fontSize: 12,
-                }}
-              >
-                <Loader2 size={24} className="animate-spin" />
+              <div className="flex h-[148px] w-[148px] items-center justify-center text-xs text-text-muted">
+                <Loader2 size={24} className="animate-spin text-brand" />
               </div>
             )}
           </div>
@@ -109,39 +111,16 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
 
         {/* Secret Key Display */}
         {secret && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-            <code
-              style={{
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-default)',
-                padding: '6px 10px',
-                borderRadius: 6,
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
-                color: 'var(--brand-primary)',
-                letterSpacing: '0.05em',
-              }}
-            >
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <code className="rounded-md border border-border bg-subtle px-2.5 py-1.5 font-mono text-xs tracking-wider text-brand">
               {secret}
             </code>
             <button
               type="button"
               onClick={handleCopySecret}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '6px 10px',
-                borderRadius: 6,
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-default)',
-                color: 'var(--text-secondary)',
-                fontFamily: 'var(--font-sans)',
-                fontSize: 11,
-                cursor: 'pointer',
-              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 font-sans text-xs font-medium text-text-secondary transition-colors hover:bg-subtle hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              {copiedSecret ? <Check size={12} color="var(--status-online)" /> : <Copy size={12} />}
+              {copiedSecret ? <Check size={13} className="text-online" /> : <Copy size={13} />}
               <span>{copiedSecret ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
@@ -157,35 +136,15 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
           placeholder="000000"
           leftIcon={<KeyRound size={16} />}
-          style={{
-            letterSpacing: '0.25em',
-            textAlign: 'center',
-            fontSize: 18,
-          }}
+          className="text-center font-mono text-lg tracking-[0.25em]"
           disabled={isSubmitting}
         />
 
-        <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+        <div className="mt-1 flex gap-2.5">
           <button
             type="submit"
             disabled={isSubmitting || code.length !== 6}
-            style={{
-              flex: 1,
-              padding: '10px 16px',
-              borderRadius: 8,
-              background: 'var(--brand-primary)',
-              border: 'none',
-              color: '#ffffff',
-              fontFamily: 'var(--font-sans)',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: isSubmitting || code.length !== 6 ? 'not-allowed' : 'pointer',
-              opacity: isSubmitting || code.length !== 6 ? 0.6 : 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-            }}
+            className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 font-sans text-[13px] font-semibold text-brand-on transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <span>Confirm & Activate</span>}
           </button>
@@ -194,17 +153,7 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            style={{
-              padding: '10px 16px',
-              borderRadius: 8,
-              background: 'transparent',
-              border: '1px solid var(--border-default)',
-              color: 'var(--text-secondary)',
-              fontFamily: 'var(--font-sans)',
-              fontSize: 13,
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
+            className="cursor-pointer rounded-lg border border-border-strong bg-transparent px-4 py-2.5 font-sans text-[13px] font-medium text-text-secondary transition-colors hover:bg-subtle hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancel
           </button>

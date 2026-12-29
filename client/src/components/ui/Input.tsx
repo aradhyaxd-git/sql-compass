@@ -1,6 +1,35 @@
-import React, { forwardRef, useState } from 'react'
+import React, { forwardRef } from 'react'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { cn } from '@/lib/cn'
 
-export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+const inputVariants = cva(
+  [
+    'w-full rounded-md border bg-card text-text-primary placeholder:text-text-subtle',
+    'transition-[border-color,background-color] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)]',
+    'focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand focus-visible:border-brand',
+    'disabled:cursor-not-allowed disabled:opacity-60',
+  ],
+  {
+    variants: {
+      size: {
+        sm: 'h-8 px-2.5 text-[13px]',
+        md: 'h-10 px-3 text-sm',
+      },
+      invalid: {
+        true: 'border-danger focus-visible:outline-danger focus-visible:border-danger',
+        false: 'border-border-strong',
+      },
+    },
+    defaultVariants: {
+      size: 'md',
+      invalid: false,
+    },
+  }
+)
+
+export interface InputProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>,
+    Omit<VariantProps<typeof inputVariants>, 'invalid'> {
   label?: string
   error?: string
   helperText?: string
@@ -9,119 +38,57 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, leftIcon, rightIcon, style, className = '', disabled, id, ...props }, ref) => {
-    const [isFocused, setIsFocused] = useState(false)
+  ({ label, error, helperText, leftIcon, rightIcon, size, style, className, disabled, id, ...props }, ref) => {
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined)
+    const isMono = props.type === 'password' || props.inputMode === 'numeric'
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%' }}>
+      <div className="flex w-full flex-col gap-1.5">
         {label && (
-          <label
-            htmlFor={inputId}
-            style={{
-              fontFamily: 'var(--font-sans)',
-              fontSize: 12,
-              fontWeight: 600,
-              color: 'var(--text-secondary)',
-            }}
-          >
+          <label htmlFor={inputId} className="text-xs font-medium text-text-secondary">
             {label}
           </label>
         )}
 
-        <div
-          style={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            width: '100%',
-          }}
-        >
+        <div className="relative flex w-full items-center">
           {leftIcon && (
-            <div
-              style={{
-                position: 'absolute',
-                left: 12,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: error ? 'var(--status-danger)' : isFocused ? 'var(--brand-primary)' : 'var(--text-muted)',
-                pointerEvents: 'none',
-              }}
+            <span
+              className={cn(
+                'pointer-events-none absolute left-3 flex items-center justify-center',
+                error ? 'text-danger' : 'text-text-muted'
+              )}
             >
               {leftIcon}
-            </div>
+            </span>
           )}
 
           <input
             ref={ref}
             id={inputId}
             disabled={disabled}
-            onFocus={(e) => {
-              setIsFocused(true)
-              props.onFocus?.(e)
-            }}
-            onBlur={(e) => {
-              setIsFocused(false)
-              props.onBlur?.(e)
-            }}
-            style={{
-              width: '100%',
-              padding: leftIcon && rightIcon ? '10px 40px 10px 38px' : leftIcon ? '10px 14px 10px 38px' : rightIcon ? '10px 38px 10px 14px' : '10px 14px',
-              borderRadius: 8,
-              border: `1px solid ${error ? 'var(--status-danger)' : isFocused ? 'var(--brand-primary)' : 'var(--border-default)'}`,
-              background: 'var(--bg-card)',
-              color: 'var(--text-primary)',
-              fontFamily: props.type === 'password' || props.inputMode === 'numeric' ? 'var(--font-mono)' : 'var(--font-sans)',
-              fontSize: 13,
-              outline: 'none',
-              transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-              boxShadow: isFocused ? (error ? '0 0 0 2px rgba(244, 63, 94, 0.2)' : '0 0 0 2px var(--brand-border)') : 'none',
-              opacity: disabled ? 0.6 : 1,
-              cursor: disabled ? 'not-allowed' : 'text',
-              ...style,
-            }}
+            aria-invalid={error ? true : undefined}
+            style={style}
+            className={cn(
+              inputVariants({ size, invalid: Boolean(error) }),
+              isMono ? 'font-mono' : 'font-sans',
+              leftIcon && 'pl-9',
+              rightIcon && 'pr-9',
+              className
+            )}
             {...props}
           />
 
           {rightIcon && (
-            <div
-              style={{
-                position: 'absolute',
-                right: 12,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--text-muted)',
-              }}
-            >
+            <span className="absolute right-3 flex items-center justify-center text-text-muted">
               {rightIcon}
-            </div>
+            </span>
           )}
         </div>
 
         {error ? (
-          <span
-            style={{
-              fontFamily: 'var(--font-sans)',
-              fontSize: 11,
-              color: 'var(--status-danger)',
-              lineHeight: 1.3,
-            }}
-          >
-            {error}
-          </span>
+          <span className="text-xs leading-snug text-danger">{error}</span>
         ) : helperText ? (
-          <span
-            style={{
-              fontFamily: 'var(--font-sans)',
-              fontSize: 11,
-              color: 'var(--text-muted)',
-              lineHeight: 1.3,
-            }}
-          >
-            {helperText}
-          </span>
+          <span className="text-xs leading-snug text-text-muted">{helperText}</span>
         ) : null}
       </div>
     )

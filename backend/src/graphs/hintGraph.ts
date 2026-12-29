@@ -1,4 +1,4 @@
-import { Annotation, StateGraph, START, END, MemorySaver } from '@langchain/langgraph'
+import { Annotation, StateGraph, START, END } from '@langchain/langgraph'
 import { z } from 'zod'
 import { getModel } from './model.js'
 import {
@@ -260,6 +260,9 @@ export async function respondNode(state: HintStateType): Promise<Partial<HintSta
 }
 
 export function routeAfterGuard(state: HintStateType): 'respond' | 'generate_hint' | 'fallback' {
+  if (!state.hint) {
+    return 'fallback'
+  }
   if (!state.leakDetected) {
     return 'respond'
   }

@@ -8,7 +8,6 @@ import {
   confirm2FASetupWithChallenge,
   generate2FASetup,
   confirm2FASetup,
-  prepareMandatory2FAResult,
 } from '../services/authService.js'
 import { getGoogleAuthorizationUrl } from '../services/googleAuthService.js'
 import {

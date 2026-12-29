@@ -1,6 +1,10 @@
-import { motion, AnimatePresence } from 'framer-motion'
-import { Sparkles, HelpCircle, X, ChevronRight, Zap } from 'lucide-react'
+import { useState } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { X, ChevronRight, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react'
+import CompassAgentMascot from '@/components/mascot/CompassAgentMascot'
+import ThoughtLine from '@/components/ui/ThoughtLine'
 import type { HintData } from '@/types/query.types'
+import { DURATION, EASE_OUT } from '@/lib/motion'
 
 interface HintPanelProps {
   hintData?: HintData | null
@@ -10,215 +14,248 @@ interface HintPanelProps {
   onClear: () => void
 }
 
-function LevelBadge({ level }: { level: 1 | 2 | 3 }) {
-  const cfg = {
-    1: {
-      label: 'Level 1 · Strategic Nudge',
-      color: 'var(--status-online)',
-      bg: 'var(--status-online-bg)',
-      border: 'rgba(16, 185, 129, 0.25)',
-    },
-    2: {
-      label: 'Level 2 · Concept Focus',
-      color: 'var(--status-warning)',
-      bg: 'var(--status-warning-bg)',
-      border: 'rgba(245, 158, 11, 0.25)',
-    },
-    3: {
-      label: 'Level 3 · Query Scaffold',
-      color: 'var(--brand-primary)',
-      bg: 'var(--brand-muted)',
-      border: 'var(--brand-border)',
-    },
-  }[level]
-
-  return (
-    <span
-      style={{
-        fontFamily: 'var(--font-mono)',
-        fontSize: 11,
-        fontWeight: 600,
-        color: cfg.color,
-        background: cfg.bg,
-        border: `1px solid ${cfg.border}`,
-        padding: '2px 8px',
-        borderRadius: 4,
-        letterSpacing: '0.02em',
-      }}
-    >
-      {cfg.label}
-    </span>
-  )
+const LEVEL_META: Record<1 | 2 | 3, { label: string; desc: string }> = {
+  1: { label: 'Nudge', desc: 'Clause concept' },
+  2: { label: 'Approach', desc: 'Query structure' },
+  3: { label: 'Guide', desc: 'Key step' },
 }
 
-export default function HintPanel({ hintData, hint, isLoading, onRequest, onClear }: HintPanelProps) {
+const TRACE_STEPS: Record<1 | 2 | 3, string[]> = {
+  1: ['Read current query', 'Classify mistake pattern', 'Draft level 1 nudge'],
+  2: ['Read current query', 'Compare expected shape', 'Outline query structure'],
+  3: ['Read current query', 'Isolate blocking clause', 'Verify no SQL answer leak'],
+}
+
+const QUICK_PROMPTS = [
+  'Give me a hint',
+  'Why is this failing?',
+  'Which clause next?',
+]
+
+export default function HintPanel({
+  hintData,
+  hint,
+  isLoading,
+  onRequest,
+  onClear,
+}: HintPanelProps) {
+  const [expanded, setExpanded] = useState(true)
+  const [selectedPrompt, setSelectedPrompt] = useState<string | null>(null)
+  const reduced = useReducedMotion()
   const activeLevel = (hintData?.level as 1 | 2 | 3) || 1
+  const meta = LEVEL_META[activeLevel]
+  const hasHint = Boolean(hint)
+  const allUnlocked = hasHint && activeLevel >= 3
+  const showBody = (isLoading || hasHint) && expanded
+
+  const handleAsk = (prompt?: string) => {
+    if (isLoading || allUnlocked) return
+    if (prompt) setSelectedPrompt(prompt)
+    setExpanded(true)
+    onRequest()
+  }
 
   return (
-    <div style={{
-      borderTop: '1px solid var(--border-default)',
-      background: 'var(--bg-card)',
-      padding: '12px 18px',
-      transition: 'background-color 0.2s ease, border-color 0.2s ease',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--brand-primary)' }}>
-            <Sparkles size={15} />
-            <span style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 12,
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              letterSpacing: '-0.01em',
-            }}>
-              Pedagogical Guidance
-            </span>
+    <div
+      className="shrink-0 border-t px-3.5 py-2.5 transition-colors"
+      style={{
+        borderTopColor: hasHint || isLoading ? 'var(--agent-accent-border)' : 'var(--border-default)',
+        backgroundColor: 'var(--bg-card)',
+      }}
+    >
+      {/* Expandable agentic assistant output card */}
+      <AnimatePresence initial={false}>
+        {showBody && (
+          <motion.div
+            key="agent-output"
+            initial={reduced ? false : { opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={reduced ? undefined : { opacity: 0, height: 0 }}
+            transition={{ duration: DURATION.base, ease: EASE_OUT }}
+            className="mb-2.5 overflow-hidden rounded-xl border"
+            style={{
+              borderColor: 'var(--agent-accent-border)',
+              backgroundColor: 'var(--bg-input)',
+            }}
+          >
+            <div className="flex flex-col gap-2.5 px-3.5 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <ThoughtLine
+                    working={isLoading}
+                    label="Compass Agent is analyzing…"
+                    doneLabel={`Level ${activeLevel} · ${meta.label}`}
+                    glyph="dot"
+                    glyphColor="var(--agent-accent)"
+                    color="var(--text-primary)"
+                    fontSize={12.5}
+                    steps={TRACE_STEPS[activeLevel]}
+                    collapsible={true}
+                    collapseOnSettle={true}
+                    showTimer={false}
+                  />
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  {hintData?.concept && (
+                    <span
+                      className="rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium"
+                      style={{
+                        borderColor: 'var(--agent-accent-border)',
+                        backgroundColor: 'var(--agent-accent-bg)',
+                        color: 'var(--agent-accent)',
+                      }}
+                    >
+                      {hintData.concept}
+                    </span>
+                  )}
+                  {hasHint && !isLoading && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPrompt(null)
+                        onClear()
+                      }}
+                      aria-label="Dismiss hint"
+                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-text-muted transition-colors hover:bg-subtle hover:text-text-primary"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {hasHint && !isLoading && (
+                <motion.div
+                  key={`hint-body-${activeLevel}`}
+                  initial={reduced ? false : { opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.16, ease: EASE_OUT }}
+                  className="border-l-2 pl-3 font-sans text-[13.5px] leading-[1.6] text-text-primary"
+                  style={{ borderLeftColor: 'var(--agent-accent)' }}
+                >
+                  {hint}
+                </motion.div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* High-contrast Claude Code-inspired Agent Prompting Bar */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3 py-2 transition-[border-color,box-shadow] duration-150"
+        style={{
+          borderColor: 'var(--agent-accent-border)',
+          backgroundColor: 'var(--agent-accent-bg)',
+        }}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <div className="flex shrink-0 items-center justify-center">
+            <CompassAgentMascot
+              state={isLoading ? 'thinking' : hasHint ? 'happy' : 'idle'}
+              size={38}
+            />
           </div>
 
-          {hint && !isLoading && <LevelBadge level={activeLevel} />}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="font-display text-[12.5px] font-semibold text-text-primary">
+                Compass Agent
+              </span>
+              <span
+                className="rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.04em]"
+                style={{
+                  color: 'var(--agent-accent)',
+                  backgroundColor: 'var(--bg-card)',
+                }}
+              >
+                {hasHint ? `L${activeLevel}/3` : 'No spoilers'}
+              </span>
+              {(hasHint || isLoading) && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((e) => !e)}
+                  className="inline-flex cursor-pointer items-center gap-0.5 text-[11px] font-medium text-text-secondary hover:text-text-primary"
+                >
+                  {expanded ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+                  <span>{expanded ? 'Hide' : 'Show'}</span>
+                </button>
+              )}
+            </div>
 
-          {hintData?.fromCache && (
-            <span style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 10,
-              fontWeight: 600,
-              color: 'var(--accent-cyan)',
-              background: 'var(--accent-cyan-light)',
-              padding: '2px 6px',
-              borderRadius: 4,
-            }}>
-              Instant Cache
-            </span>
-          )}
-
-          {hintData?.concept && (
-            <span style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 11,
-              color: 'var(--text-secondary)',
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border-default)',
-              padding: '2px 6px',
-              borderRadius: 4,
-            }}>
-              {hintData.concept}
-            </span>
-          )}
+            {/* Instant quick-prompt chips when idle; status subtitle when active */}
+            {!hasHint && !isLoading ? (
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {QUICK_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => handleAsk(prompt)}
+                    className="cursor-pointer rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-text-secondary transition-[border-color,color,background-color,transform] duration-150 hover:border-border-strong hover:bg-elevated hover:text-text-primary active:scale-[0.97]"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-0.5 truncate font-mono text-[11.5px] text-text-secondary">
+                {isLoading
+                  ? `Running leak-guarded analysis${selectedPrompt ? ` for “${selectedPrompt}”` : ''}…`
+                  : `${meta.desc} unlocked · ${allUnlocked ? 'all levels shown' : `level ${activeLevel + 1} ready`}`}
+              </p>
+            )}
+          </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {hint && !isLoading && (
-            <button
-              onClick={onClear}
-              aria-label="Dismiss hint"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-muted)',
-                padding: 4,
-                borderRadius: 4,
-                display: 'flex',
-                alignItems: 'center',
-                transition: 'color 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
-            >
-              <X size={14} />
-            </button>
-          )}
+        <div className="flex shrink-0 items-center gap-2.5">
+          {/* Crisp 3-step progress bar */}
+          <div
+            className="hidden items-center gap-1 sm:flex"
+            aria-label={hasHint ? `Hint level ${activeLevel} of 3` : '3 hint levels'}
+          >
+            {([1, 2, 3] as const).map((step) => (
+              <span
+                key={step}
+                className="h-1.5 w-4 rounded-full transition-colors duration-200"
+                style={{
+                  backgroundColor:
+                    hasHint && step <= activeLevel
+                      ? 'var(--agent-accent)'
+                      : 'var(--border-strong)',
+                }}
+              />
+            ))}
+          </div>
 
           <button
-            onClick={onRequest}
-            disabled={isLoading}
+            type="button"
+            onClick={() => handleAsk()}
+            disabled={isLoading || allUnlocked}
+            className="btn-sheen inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 text-[12px] font-semibold transition-[opacity,transform,filter] duration-150 hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '5px 12px',
-              background: isLoading ? 'var(--bg-subtle)' : 'var(--brand-primary)',
-              border: '1px solid var(--brand-border)',
-              borderRadius: 6,
-              fontFamily: 'var(--font-sans)',
-              fontSize: 12,
-              fontWeight: 600,
-              color: isLoading ? 'var(--text-muted)' : '#ffffff',
-              cursor: isLoading ? 'not-allowed' : 'pointer',
-              transition: 'all 0.15s ease',
+              backgroundColor: 'var(--agent-accent)',
+              color: 'var(--agent-eye)',
             }}
           >
             {isLoading ? (
-              <span>Analyzing query...</span>
+              <span>Thinking…</span>
+            ) : allUnlocked ? (
+              <span>3/3 Unlocked</span>
+            ) : hasHint ? (
+              <>
+                <span>Next hint</span>
+                <ChevronRight size={13} />
+              </>
             ) : (
               <>
-                <HelpCircle size={13} />
-                <span>{hint ? 'Next Hint Level' : 'Get Hint'}</span>
-                {hint && <ChevronRight size={13} />}
+                <span>Ask Agent</span>
+                <ArrowUp size={13} />
               </>
             )}
           </button>
         </div>
       </div>
-
-      <AnimatePresence mode="wait">
-        {isLoading && (
-          <motion.div
-            key="loading"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 0',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 12,
-              color: 'var(--text-secondary)',
-            }}
-          >
-            <Zap size={14} color="var(--brand-primary)" className="animate-pulse" />
-            <span>Analyzing your query and generating step-by-step guidance...</span>
-          </motion.div>
-        )}
-
-        {hint && !isLoading && (
-          <motion.div
-            key="hint"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            style={{
-              fontSize: 13,
-              color: 'var(--text-primary)',
-              lineHeight: 1.6,
-              fontFamily: 'var(--font-sans)',
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border-default)',
-              borderLeft: '3px solid var(--brand-primary)',
-              borderRadius: '0 6px 6px 0',
-              padding: '10px 14px',
-              marginTop: 4,
-            }}
-          >
-            {hint}
-          </motion.div>
-        )}
-
-        {!hint && !isLoading && (
-          <p style={{
-            fontFamily: 'var(--font-sans)',
-            fontSize: 12,
-            color: 'var(--text-secondary)',
-            lineHeight: 1.5,
-          }}>
-            Need help? The AI hint assistant offers progressive guidance without giving away the direct solution.
-          </p>
-        )}
-      </AnimatePresence>
     </div>
   )
 }

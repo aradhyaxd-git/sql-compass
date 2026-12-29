@@ -1,34 +1,35 @@
-import React from 'react'
-import { Search } from 'lucide-react'
+import React, { useState, useRef, useEffect } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Search, ChevronDown, List, LayoutGrid, X } from 'lucide-react'
+import { cn } from '@/lib/cn'
 import type { Difficulty } from '@/types/assignment.types'
+
+const DIFFICULTY_OPTIONS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'All levels' },
+  { value: 'easy', label: 'Foundations' },
+  { value: 'medium', label: 'Intermediate' },
+  { value: 'hard', label: 'Advanced' },
+]
+
+const PILL_SPRING = { type: 'spring' as const, stiffness: 500, damping: 38, mass: 0.8 }
 
 export type Filter = 'all' | Difficulty
 export type StatusFilter = 'all' | 'solved' | 'unsolved'
+export type ViewMode = 'list' | 'cards'
 
 interface DashboardFilterBarProps {
   filter: Filter
-  onFilterChange: (filter: Filter) => void
+  onFilterChange: (f: Filter) => void
   statusFilter: StatusFilter
-  onStatusFilterChange: (status: StatusFilter) => void
+  onStatusFilterChange: (s: StatusFilter) => void
   searchQuery: string
-  onSearchQueryChange: (query: string) => void
+  onSearchQueryChange: (q: string) => void
   allTopics: string[]
   selectedTopic: string
-  onTopicChange: (topic: string) => void
+  onTopicChange: (t: string) => void
+  viewMode: ViewMode
+  onViewModeChange: (v: ViewMode) => void
 }
-
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'All Challenges' },
-  { key: 'easy', label: 'Foundations' },
-  { key: 'medium', label: 'Intermediate' },
-  { key: 'hard', label: 'Advanced' },
-]
-
-const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
-  { key: 'all', label: 'All Status' },
-  { key: 'solved', label: 'Solved' },
-  { key: 'unsolved', label: 'Unsolved' },
-]
 
 export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
   filter,
@@ -40,185 +41,244 @@ export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
   allTopics,
   selectedTopic,
   onTopicChange,
+  viewMode,
+  onViewModeChange,
 }) => {
+  const [topicOpen, setTopicOpen] = useState(false)
+  const [topicSearch, setTopicSearch] = useState('')
+  const menuRef = useRef<HTMLDivElement>(null)
+  const prefersReducedMotion = useReducedMotion()
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setTopicOpen(false)
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTopicOpen(false)
+    }
+    document.addEventListener('mousedown', onDocClick)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
+
+  const visibleTopics = allTopics.filter((t) =>
+    t.toLowerCase().includes(topicSearch.trim().toLowerCase())
+  )
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 16,
-        }}
-      >
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          {FILTERS.map(({ key, label }) => {
-            const active = filter === key
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => onFilterChange(key)}
-                style={{
-                  padding: '6px 14px',
-                  borderRadius: 6,
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 13,
-                  fontWeight: active ? 600 : 500,
-                  cursor: 'pointer',
-                  border: active ? '1px solid var(--brand-primary)' : '1px solid var(--border-default)',
-                  background: active ? 'var(--brand-muted)' : 'var(--bg-subtle)',
-                  color: active ? 'var(--brand-primary)' : 'var(--text-secondary)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {label}
-              </button>
-            )
-          })}
-
-          <div
-            style={{
-              display: 'flex',
-              gap: 3,
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border-default)',
-              padding: 3,
-              borderRadius: 6,
-              marginLeft: 4,
-            }}
-          >
-            {STATUS_FILTERS.map(({ key, label }) => {
-              const active = statusFilter === key
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => onStatusFilterChange(key)}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 4,
-                    fontSize: 12,
-                    fontFamily: 'var(--font-sans)',
-                    fontWeight: active ? 600 : 500,
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: active ? 'var(--bg-card)' : 'transparent',
-                    color: active ? 'var(--text-primary)' : 'var(--text-muted)',
-                    boxShadow: active ? 'var(--shadow-sm)' : 'none',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <div
-          style={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            minWidth: 260,
-          }}
-        >
-          <Search size={14} style={{ position: 'absolute', left: 12, color: 'var(--text-muted)' }} />
+    <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Search */}
+        <div className="relative">
+          <Search
+            size={14}
+            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-text-muted"
+          />
           <input
-            type="text"
-            placeholder="Filter by title, topic, or tag..."
+            type="search"
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '7px 14px 7px 34px',
-              borderRadius: 6,
-              border: '1px solid var(--border-default)',
-              background: 'var(--bg-subtle)',
-              color: 'var(--text-primary)',
-              fontSize: 13,
-              fontFamily: 'var(--font-sans)',
-              outline: 'none',
-              transition: 'border-color 0.15s ease',
-            }}
-            onFocus={(e) => (e.target.style.borderColor = 'var(--brand-primary)')}
-            onBlur={(e) => (e.target.style.borderColor = 'var(--border-default)')}
+            placeholder="Search challenges…"
+            aria-label="Search challenges"
+            className="h-8 w-56 rounded-md border border-border-strong bg-card pr-3 pl-8 text-[13px] text-text-primary placeholder:text-text-subtle focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-brand"
           />
         </div>
-      </div>
 
-      {allTopics.length > 0 && (
+        {/* Searchable topic dropdown (replaces raw horizontal scrollbar) */}
+        {allTopics.length > 0 && (
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={topicOpen}
+              onClick={() => setTopicOpen((o) => !o)}
+              className={cn(
+                'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[13px] transition-[border-color,background-color,color] duration-[120ms]',
+                selectedTopic !== 'all'
+                  ? 'border-brand bg-brand-muted font-medium text-brand'
+                  : 'border-border-strong bg-card text-text-secondary hover:text-text-primary'
+              )}
+            >
+              <span>{selectedTopic === 'all' ? 'All topics' : selectedTopic}</span>
+              {selectedTopic !== 'all' ? (
+                <X
+                  size={13}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onTopicChange('all')
+                  }}
+                />
+              ) : (
+                <ChevronDown size={13} />
+              )}
+            </button>
+
+            {topicOpen && (
+              <div
+                role="listbox"
+                aria-label="Filter by topic"
+                className="absolute top-full left-0 z-30 mt-1.5 w-60 overflow-hidden rounded-md border border-border-strong bg-card shadow-lg"
+              >
+                <div className="border-b border-border p-1.5">
+                  <input
+                    type="search"
+                    autoFocus
+                    value={topicSearch}
+                    onChange={(e) => setTopicSearch(e.target.value)}
+                    placeholder="Filter topics…"
+                    aria-label="Filter topics"
+                    className="h-8 w-full rounded border border-border bg-canvas px-2 text-xs text-text-primary placeholder:text-text-subtle focus-visible:border-brand focus-visible:outline-none"
+                  />
+                </div>
+                <div className="max-h-56 overflow-y-auto p-1">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selectedTopic === 'all'}
+                    onClick={() => {
+                      onTopicChange('all')
+                      setTopicOpen(false)
+                      setTopicSearch('')
+                    }}
+                    className={cn(
+                      'flex w-full cursor-pointer items-center rounded px-2.5 py-1.5 text-left text-xs',
+                      selectedTopic === 'all'
+                        ? 'bg-brand-muted font-semibold text-brand'
+                        : 'text-text-secondary hover:bg-subtle hover:text-text-primary'
+                    )}
+                  >
+                    All topics
+                  </button>
+                  {visibleTopics.map((topic) => (
+                    <button
+                      key={topic}
+                      type="button"
+                      role="option"
+                      aria-selected={selectedTopic === topic}
+                      onClick={() => {
+                        onTopicChange(topic)
+                        setTopicOpen(false)
+                        setTopicSearch('')
+                      }}
+                      className={cn(
+                        'flex w-full cursor-pointer items-center rounded px-2.5 py-1.5 text-left text-xs',
+                        selectedTopic === topic
+                          ? 'bg-brand-muted font-semibold text-brand'
+                          : 'text-text-secondary hover:bg-subtle hover:text-text-primary'
+                      )}
+                    >
+                      {topic}
+                    </button>
+                  ))}
+                  {visibleTopics.length === 0 && (
+                    <div className="px-2.5 py-3 text-center text-xs text-text-muted">
+                      No matching topics.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Difficulty filter segmented control with shared layoutId indicator */}
         <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            overflowX: 'auto',
-            paddingTop: 12,
-            borderTop: '1px solid var(--border-subtle)',
-          }}
+          role="group"
+          aria-label="Filter by difficulty"
+          className="inline-flex flex-wrap items-center rounded-md border border-border bg-subtle p-0.5"
         >
-          <span
-            style={{
-              fontSize: 11,
-              fontFamily: 'var(--font-mono)',
-              color: 'var(--text-muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              marginRight: 4,
-              flexShrink: 0,
-            }}
-          >
-            Topics:
-          </span>
-          <button
-            type="button"
-            onClick={() => onTopicChange('all')}
-            style={{
-              padding: '3px 8px',
-              borderRadius: 4,
-              fontSize: 11,
-              fontFamily: 'var(--font-mono)',
-              fontWeight: selectedTopic === 'all' ? 600 : 500,
-              border: selectedTopic === 'all' ? '1px solid var(--brand-primary)' : '1px solid var(--border-default)',
-              background: selectedTopic === 'all' ? 'var(--brand-muted)' : 'var(--bg-subtle)',
-              color: selectedTopic === 'all' ? 'var(--brand-primary)' : 'var(--text-secondary)',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            All Topics
-          </button>
-          {allTopics.map((topic) => {
-            const active = selectedTopic === topic
+          {DIFFICULTY_OPTIONS.map((opt) => {
+            const active = filter === opt.value
             return (
               <button
-                key={topic}
+                key={opt.value}
                 type="button"
-                onClick={() => onTopicChange(active ? 'all' : topic)}
-                style={{
-                  padding: '3px 8px',
-                  borderRadius: 4,
-                  fontSize: 11,
-                  fontFamily: 'var(--font-mono)',
-                  fontWeight: active ? 600 : 500,
-                  border: active ? '1px solid var(--brand-primary)' : '1px solid var(--border-default)',
-                  background: active ? 'var(--brand-muted)' : 'var(--bg-subtle)',
-                  color: active ? 'var(--brand-primary)' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.15s ease',
-                }}
+                aria-pressed={active}
+                onClick={() => onFilterChange(opt.value)}
+                className={cn(
+                  'relative inline-flex h-7 cursor-pointer items-center rounded px-2.5 text-xs font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
+                  active ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
+                )}
               >
-                {topic}
+                {active && (
+                  <motion.span
+                    layoutId="dashboard-difficulty-pill"
+                    transition={prefersReducedMotion ? { duration: 0 } : PILL_SPRING}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded bg-card shadow-sm ring-1 ring-border"
+                  />
+                )}
+                <span className="relative z-10 whitespace-nowrap">{opt.label}</span>
               </button>
             )
           })}
         </div>
-      )}
+
+        {/* Status select */}
+        <select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => onStatusFilterChange(e.target.value as StatusFilter)}
+          className="h-8 cursor-pointer rounded-md border border-border-strong bg-card px-2.5 text-[13px] text-text-secondary focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <option value="all">All statuses</option>
+          <option value="solved">Solved</option>
+          <option value="unsolved">Unsolved</option>
+        </select>
+      </div>
+
+      {/* View toggle */}
+      <div
+        role="group"
+        aria-label="View mode"
+        className="inline-flex items-center rounded-md border border-border bg-subtle p-0.5"
+      >
+        <button
+          type="button"
+          aria-pressed={viewMode === 'list'}
+          onClick={() => onViewModeChange('list')}
+          className={cn(
+            'relative inline-flex h-7 cursor-pointer items-center gap-1 rounded px-2.5 text-xs font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
+            viewMode === 'list' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
+          )}
+        >
+          {viewMode === 'list' && (
+            <motion.span
+              layoutId="dashboard-view-pill"
+              transition={prefersReducedMotion ? { duration: 0 } : PILL_SPRING}
+              aria-hidden="true"
+              className="absolute inset-0 rounded bg-card shadow-sm ring-1 ring-border"
+            />
+          )}
+          <List size={13} className="relative z-10" />
+          <span className="relative z-10">List</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={viewMode === 'cards'}
+          onClick={() => onViewModeChange('cards')}
+          className={cn(
+            'relative inline-flex h-7 cursor-pointer items-center gap-1 rounded px-2.5 text-xs font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
+            viewMode === 'cards' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
+          )}
+        >
+          {viewMode === 'cards' && (
+            <motion.span
+              layoutId="dashboard-view-pill"
+              transition={prefersReducedMotion ? { duration: 0 } : PILL_SPRING}
+              aria-hidden="true"
+              className="absolute inset-0 rounded bg-card shadow-sm ring-1 ring-border"
+            />
+          )}
+          <LayoutGrid size={13} className="relative z-10" />
+          <span className="relative z-10">Cards</span>
+        </button>
+      </div>
     </div>
   )
 }

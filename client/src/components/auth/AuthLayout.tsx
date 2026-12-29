@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Outlet, Navigate, useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { Compass, Loader2 } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Loader2, ArrowLeft } from 'lucide-react'
+import Needle, { NeedleState } from '@/components/mascot/Needle'
+import { EASE_OUT } from '@/lib/motion'
 import { toast } from 'sonner'
 import { useAuth, AuthLoginResponse } from '@/context/AuthContext'
 import Alert from '@/components/ui/Alert'
@@ -17,8 +20,10 @@ export const AuthLayout: React.FC = () => {
   const { isLoaded, isSignedIn, handleOAuthCallback } = useAuth()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const prefersReducedMotion = useReducedMotion()
 
-  const [isExchangingCode, setIsExchangingCode] = useState(false)
+  const [isBrandHovered, setIsBrandHovered] = useState(false)
+  const [settledOAuthCode, setSettledOAuthCode] = useState<string | null>(null)
   const [oauthError, setOauthError] = useState<string | null>(null)
   const [googleChallengeToken, setGoogleChallengeToken] = useState<string | null>(null)
   const [mfaState, setMfaState] = useState<{
@@ -33,47 +38,79 @@ export const AuthLayout: React.FC = () => {
   const oauthCode = searchParams.get('code')
   const hasHandledOAuthRef = useRef(false)
 
-  useEffect(() => {
-    if (oauthCode && !isSignedIn && !mfaState && !googleChallengeToken && !hasHandledOAuthRef.current) {
-      hasHandledOAuthRef.current = true
-      setIsExchangingCode(true)
-      setOauthError(null)
+  const isExchangingCode = Boolean(
+    oauthCode &&
+      !isSignedIn &&
+      !mfaState &&
+      !googleChallengeToken &&
+      settledOAuthCode !== oauthCode
+  )
 
-      handleOAuthCallback(oauthCode)
-        .then((res) => {
-          window.history.replaceState({}, '', window.location.pathname)
-          if (res.needsUsername && res.challengeToken) {
-            setGoogleChallengeToken(res.challengeToken)
-            setIsExchangingCode(false)
-          } else if (res.mfaRequired && res.challengeToken) {
-            setMfaState({
-              challengeToken: res.challengeToken,
-              isSetup: !!res.mfaSetupRequired,
-              qrCodeUrl: res.qrCodeUrl,
-              secret: res.secret,
-              email: res.email,
-              username: res.username,
-            })
-            setIsExchangingCode(false)
-          } else {
-            toast.success('Signed in with Google')
-            navigate('/dashboard', { replace: true })
-          }
-        })
-        .catch((err) => {
-          hasHandledOAuthRef.current = false
-          const msg = err instanceof Error ? err.message : String(err)
-          setOauthError(`Google authentication failed: ${msg}`)
-          setIsExchangingCode(false)
-        })
+  const needleState: NeedleState = isExchangingCode
+    ? 'running'
+    : oauthError
+      ? 'wrong'
+      : isBrandHovered
+        ? 'correct'
+        : 'idle'
+
+  useEffect(() => {
+    if (
+      !oauthCode ||
+      isSignedIn ||
+      mfaState ||
+      googleChallengeToken ||
+      settledOAuthCode === oauthCode ||
+      hasHandledOAuthRef.current
+    ) {
+      return
     }
-  }, [oauthCode, isSignedIn, mfaState, googleChallengeToken, handleOAuthCallback, navigate])
+
+    hasHandledOAuthRef.current = true
+    let active = true
+
+    handleOAuthCallback(oauthCode)
+      .then((res) => {
+        if (!active) return
+        window.history.replaceState({}, '', window.location.pathname)
+        setOauthError(null)
+        setSettledOAuthCode(oauthCode)
+
+        if (res.needsUsername && res.challengeToken) {
+          setGoogleChallengeToken(res.challengeToken)
+        } else if (res.mfaRequired && res.challengeToken) {
+          setMfaState({
+            challengeToken: res.challengeToken,
+            isSetup: !!res.mfaSetupRequired,
+            qrCodeUrl: res.qrCodeUrl,
+            secret: res.secret,
+            email: res.email,
+            username: res.username,
+          })
+        } else {
+          toast.success('Signed in with Google')
+          navigate('/dashboard', { replace: true })
+        }
+      })
+      .catch((err: unknown) => {
+        if (!active) return
+        hasHandledOAuthRef.current = false
+        const msg = err instanceof Error ? err.message : String(err)
+        setSettledOAuthCode(oauthCode)
+        setOauthError(`Google authentication failed: ${msg}`)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [oauthCode, isSignedIn, mfaState, googleChallengeToken, settledOAuthCode, handleOAuthCallback, navigate])
 
   if (!isLoaded) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg-canvas)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-muted)' }}>
-          Loading authentication...
+      <div className="flex min-h-dvh items-center justify-center bg-canvas px-4">
+        <div className="flex items-center gap-2.5 font-mono text-xs text-text-muted">
+          <Loader2 size={14} className="animate-spin text-brand" />
+          <span>Loading authentication...</span>
         </div>
       </div>
     )
@@ -100,117 +137,119 @@ export const AuthLayout: React.FC = () => {
     setGoogleChallengeToken(challengeToken)
   }
 
+  const enterInitial = prefersReducedMotion
+    ? false
+    : { opacity: 0, transform: 'translateY(12px)' }
+  const enterAnimate = { opacity: 1, transform: 'translateY(0px)' }
+
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg-canvas)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '32px 16px',
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Background Ambience */}
+    <div className="relative flex min-h-dvh flex-col overflow-x-hidden bg-canvas text-text-primary">
+      {/* Subtle Ambient Copper Glow */}
       <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 -top-48 z-0 mx-auto h-[520px] max-w-[920px] rounded-full bg-brand-muted opacity-60 blur-3xl"
+      />
+
+      {/* Minimal Masked Hairline Grid Texture */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 text-text-primary opacity-[0.03]"
         style={{
-          position: 'absolute',
-          top: '-20%',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '600px',
-          height: '600px',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, var(--brand-muted) 0%, transparent 70%)',
-          pointerEvents: 'none',
-          opacity: 0.6,
+          backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+          maskImage: 'radial-gradient(ellipse 80% 65% at 50% 20%, black 15%, transparent 80%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 80% 65% at 50% 20%, black 15%, transparent 80%)',
         }}
       />
 
-      {/* Brand Header */}
-      <Link
-        to="/"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 10,
-          textDecoration: 'none',
-          marginBottom: 28,
-          zIndex: 1,
-        }}
-      >
-        <div
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 8,
-            background: 'var(--brand-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#ffffff',
-          }}
-        >
-          <Compass size={22} />
-        </div>
-        <span
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 20,
-            fontWeight: 800,
-            color: 'var(--text-primary)',
-            letterSpacing: '-0.03em',
-          }}
-        >
-          SQL-Compass
-        </span>
-      </Link>
-
-      {/* Main Outlet Container */}
-      <div style={{ width: '100%', maxWidth: 420, zIndex: 1 }}>
-        {oauthError && (
-          <div style={{ marginBottom: 16 }}>
-            <Alert type="error" message={oauthError} onClose={() => setOauthError(null)} />
-          </div>
-        )}
-
-        {isExchangingCode ? (
-          <div
-            style={{
-              padding: 40,
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)',
-              borderRadius: 12,
-              textAlign: 'center',
-            }}
-          >
-            <Loader2 size={32} className="animate-spin" style={{ color: 'var(--brand-primary)', margin: '0 auto 16px' }} />
-            <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
-              Verifying Google account...
-            </p>
-          </div>
-        ) : (
-          <Outlet context={{ onRequireMfa: handleRequireMfa, onRequireUsername: handleRequireUsername }} />
-        )}
-      </div>
-
-      {/* Footer Navigation Link */}
-      <div style={{ marginTop: 24, textAlign: 'center', zIndex: 1 }}>
+      {/* Top Navigation */}
+      <header className="relative z-10 mx-auto flex w-full max-w-[1160px] items-center justify-between px-5 py-5 sm:px-8">
         <Link
           to="/"
-          style={{
-            fontFamily: 'var(--font-sans)',
-            fontSize: 12,
-            color: 'var(--text-muted)',
-            textDecoration: 'none',
-          }}
+          onMouseEnter={() => setIsBrandHovered(true)}
+          onMouseLeave={() => setIsBrandHovered(false)}
+          onFocus={() => setIsBrandHovered(true)}
+          onBlur={() => setIsBrandHovered(false)}
+          className="inline-flex items-center gap-2.5 rounded-md px-1 py-0.5 text-text-primary no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          Back to SQL-Compass Home
+          <Needle state={needleState} size={24} />
+          <span className="font-display text-[15px] font-semibold tracking-tight text-text-primary">
+            SQL Compass
+          </span>
         </Link>
-      </div>
+
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-sans text-xs font-medium text-text-secondary no-underline transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          <ArrowLeft size={13} />
+          <span>Back to SQL Compass</span>
+        </Link>
+      </header>
+
+      {/* Main Content */}
+      <main className="relative z-10 mx-auto flex w-full max-w-[460px] flex-1 flex-col items-center justify-center px-5 py-10 sm:py-14">
+        <div className="w-full">
+          {/* Auth Card Column */}
+          <motion.div
+            initial={enterInitial}
+            animate={enterAnimate}
+            transition={{ duration: 0.4, delay: prefersReducedMotion ? 0 : 0.06, ease: EASE_OUT }}
+            className="mx-auto w-full max-w-[420px] lg:mx-0"
+          >
+            {/* Mobile Compact Headline */}
+            <p className="mb-6 text-center font-serif text-[clamp(1.75rem,6vw,2.15rem)] leading-[1.1] font-normal tracking-[-0.02em] text-text-primary lg:hidden">
+              See every clause run.
+            </p>
+
+            {oauthError && (
+              <div className="mb-4">
+                <Alert type="error" message={oauthError} onClose={() => setOauthError(null)} />
+              </div>
+            )}
+
+            {isExchangingCode ? (
+              <div className="rounded-xl border border-border bg-card px-8 py-10 text-center">
+                <div className="mx-auto mb-4 flex justify-center">
+                  <Needle state="running" size={32} />
+                </div>
+                <p className="font-sans text-sm font-medium text-text-primary">
+                  Verifying Google account...
+                </p>
+                <p className="mt-1.5 font-mono text-[11px] text-text-muted">
+                  Completing secure sign-in
+                </p>
+              </div>
+            ) : (
+              <Outlet
+                context={{
+                  onRequireMfa: handleRequireMfa,
+                  onRequireUsername: handleRequireUsername,
+                }}
+              />
+            )}
+          </motion.div>
+        </div>
+      </main>
+
+      {/* Quiet Footer */}
+      <footer className="relative z-10 mx-auto flex w-full max-w-[1160px] flex-col items-center justify-between gap-2 px-5 py-5 text-xs text-text-muted sm:flex-row sm:px-8">
+        <span className="font-sans">© {new Date().getFullYear()} SQL Compass</span>
+        <div className="flex items-center gap-5">
+          <Link
+            to="/privacy"
+            className="rounded-sm no-underline transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Privacy
+          </Link>
+          <Link
+            to="/terms"
+            className="rounded-sm no-underline transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Terms
+          </Link>
+        </div>
+      </footer>
 
       {/* Choose Username Modal */}
       {googleChallengeToken && (

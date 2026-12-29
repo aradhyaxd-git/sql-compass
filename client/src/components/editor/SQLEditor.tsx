@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { EditorState } from '@codemirror/state'
+import { EditorState, Prec } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view'
 import { defaultKeymap, historyKeymap, history } from '@codemirror/commands'
-import { sql } from '@codemirror/lang-sql'
+import { sql, PostgreSQL } from '@codemirror/lang-sql'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { autocompletion, closeBrackets } from '@codemirror/autocomplete'
 import { useTheme } from '@/context/ThemeContext'
@@ -11,12 +11,21 @@ interface SQLEditorProps {
   value: string
   onChange: (value: string) => void
   onRun?: () => void
+  schema?: Record<string, string[]>
 }
 
-export default function SQLEditor({ value, onChange, onRun }: SQLEditorProps) {
+export default function SQLEditor({ value, onChange, onRun, schema }: SQLEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
+  const onChangeRef = useRef(onChange)
+  const onRunRef = useRef(onRun)
   const { theme } = useTheme()
+  const schemaKey = schema ? JSON.stringify(schema) : ''
+
+  useEffect(() => {
+    onChangeRef.current = onChange
+    onRunRef.current = onRun
+  }, [onChange, onRun])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -25,7 +34,7 @@ export default function SQLEditor({ value, onChange, onRun }: SQLEditorProps) {
       {
         key: 'Mod-Enter',
         run: () => {
-          onRun?.()
+          onRunRef.current?.()
           return true
         },
       },
@@ -64,17 +73,17 @@ export default function SQLEditor({ value, onChange, onRun }: SQLEditorProps) {
     const extensions = [
       editorTheme,
       ...(isDark ? [oneDark] : []),
-      sql(),
+      sql({ dialect: PostgreSQL, schema, upperCaseKeywords: true }),
       history(),
       autocompletion(),
       closeBrackets(),
       lineNumbers(),
       highlightActiveLine(),
       keymap.of([...defaultKeymap, ...historyKeymap]),
-      runKeymap,
+      Prec.highest(runKeymap),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
-          onChange(update.state.doc.toString())
+          onChangeRef.current(update.state.doc.toString())
         }
       }),
     ]
@@ -91,7 +100,7 @@ export default function SQLEditor({ value, onChange, onRun }: SQLEditorProps) {
       view.destroy()
       viewRef.current = null
     }
-  }, [theme])
+  }, [theme, schemaKey])
 
   useEffect(() => {
     const view = viewRef.current
