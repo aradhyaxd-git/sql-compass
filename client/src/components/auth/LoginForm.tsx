@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { User, Lock, Loader2, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/context/AuthContext'
@@ -36,6 +37,7 @@ export const LoginForm: React.FC = () => {
   const [password, setPassword] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const prefersReducedMotion = useReducedMotion()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -83,17 +85,30 @@ export const LoginForm: React.FC = () => {
         </p>
       </div>
 
-      {errorMessage && (
-        <div className="mb-4.5">
-          <Alert type="error" message={errorMessage} onClose={() => setErrorMessage(null)} />
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {errorMessage && (
+          <motion.div
+            key="login-error"
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -6, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.99 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.12 }
+                : { duration: 0.18, ease: [0.23, 1, 0.32, 1] }
+            }
+            className="mb-4.5"
+          >
+            <Alert type="error" message={errorMessage} onClose={() => setErrorMessage(null)} />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Google Sign In Button */}
       <button
         type="button"
         onClick={handleGoogleSignIn}
-        className="mb-5 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-border-strong bg-elevated px-4 py-2.5 font-sans text-[13px] font-semibold text-text-primary transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="mb-5 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-border-strong bg-elevated px-4 py-2.5 font-sans text-[13px] font-semibold text-text-primary transition-[background-color,border-color,transform] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-subtle active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 motion-reduce:active:scale-100"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -135,6 +150,7 @@ export const LoginForm: React.FC = () => {
           placeholder="your_username"
           leftIcon={<User size={16} />}
           disabled={isSubmitting}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
         />
 
         <div>
@@ -147,7 +163,7 @@ export const LoginForm: React.FC = () => {
             </label>
             <Link
               to="/auth/reset-password"
-              className="rounded-sm font-sans text-xs font-medium text-brand no-underline transition-colors hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="rounded-sm font-sans text-xs font-medium text-brand no-underline transition-colors hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
             >
               Forgot password?
             </Link>
@@ -161,23 +177,45 @@ export const LoginForm: React.FC = () => {
             placeholder="••••••••"
             leftIcon={<Lock size={16} />}
             disabled={isSubmitting}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
           />
         </div>
 
-        <button
+        <motion.button
           type="submit"
           disabled={isSubmitting}
-          className="mt-1.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 font-sans text-[13px] font-semibold text-brand-on transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
+          whileTap={prefersReducedMotion || isSubmitting ? undefined : { scale: 0.985 }}
+          transition={{ duration: 0.1, ease: [0.23, 1, 0.32, 1] }}
+          className="mt-1.5 flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-brand px-4 py-2.5 font-sans text-[13px] font-semibold text-brand-on transition-[background-color,opacity] duration-[120ms] hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSubmitting ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : (
-            <>
-              <span>Sign In</span>
-              <ArrowRight size={15} />
-            </>
-          )}
-        </button>
+          <AnimatePresence mode="wait" initial={false}>
+            {isSubmitting ? (
+              <motion.span
+                key="submitting"
+                initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.14, ease: [0.23, 1, 0.32, 1] }}
+                className="inline-flex items-center gap-2"
+              >
+                <Loader2 size={15} className="animate-spin" />
+                <span>Signing in…</span>
+              </motion.span>
+            ) : (
+              <motion.span
+                key="idle"
+                initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.14, ease: [0.23, 1, 0.32, 1] }}
+                className="inline-flex items-center gap-2"
+              >
+                <span>Sign In</span>
+                <ArrowRight size={15} />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
       </form>
 
       {/* Switch to Register */}
@@ -186,7 +224,7 @@ export const LoginForm: React.FC = () => {
           Don't have an account?{' '}
           <Link
             to="/auth/register"
-            className="rounded-sm font-semibold text-brand no-underline transition-colors hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="rounded-sm font-semibold text-brand no-underline transition-colors hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
           >
             Create account
           </Link>

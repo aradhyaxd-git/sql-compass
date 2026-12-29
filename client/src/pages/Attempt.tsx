@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { Drawer } from 'vaul'
@@ -27,6 +27,7 @@ export default function Attempt() {
   const { data: attempts, refetch: refetchAttempts } = useAssignmentAttempts(id!)
   const [sql, setSql] = useState('')
   const [formatted, setFormatted] = useState(false)
+  const formatTimerRef = useRef<number | null>(null)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -72,8 +73,22 @@ export default function Attempt() {
     if (!sql.trim()) return
     setSql(formatSql(sql))
     setFormatted(true)
-    setTimeout(() => setFormatted(false), 1200)
+    if (formatTimerRef.current !== null) {
+      window.clearTimeout(formatTimerRef.current)
+    }
+    formatTimerRef.current = window.setTimeout(() => {
+      setFormatted(false)
+      formatTimerRef.current = null
+    }, 1200)
   }
+
+  useEffect(() => {
+    return () => {
+      if (formatTimerRef.current !== null) {
+        window.clearTimeout(formatTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleInsertSnippet = (snippet: string) => {
     setSql((prev) => (prev ? `${prev.trim()} ${snippet}` : snippet))
@@ -183,7 +198,12 @@ export default function Attempt() {
                   )}
                 </Panel>
 
-                <Separator className="w-1 cursor-col-resize bg-border transition-[background-color] duration-[120ms] hover:bg-brand" />
+                <Separator className="group relative flex w-1.5 cursor-col-resize items-center justify-center bg-border transition-[background-color] duration-[120ms] hover:bg-brand active:bg-brand focus-visible:bg-brand focus-visible:outline-none data-[separator=active]:bg-brand">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none h-8 w-[3px] rounded-full bg-text-muted/45 transition-[background-color,transform] duration-[140ms] group-hover:scale-y-110 group-hover:bg-brand-on/90 group-active:scale-y-125 group-active:bg-brand-on group-data-[separator=active]:scale-y-125 group-data-[separator=active]:bg-brand-on"
+                  />
+                </Separator>
 
                 <Panel defaultSize="70%" minSize="40%" className="flex flex-col overflow-hidden">
                   <Group orientation="vertical" className="h-full w-full">
@@ -193,7 +213,12 @@ export default function Attempt() {
                       </div>
                     </Panel>
 
-                    <Separator className="h-1 cursor-row-resize bg-border transition-[background-color] duration-[120ms] hover:bg-brand" />
+                    <Separator className="group relative flex h-1.5 cursor-row-resize items-center justify-center bg-border transition-[background-color] duration-[120ms] hover:bg-brand active:bg-brand focus-visible:bg-brand focus-visible:outline-none data-[separator=active]:bg-brand">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none h-[3px] w-8 rounded-full bg-text-muted/45 transition-[background-color,transform] duration-[140ms] group-hover:scale-x-110 group-hover:bg-brand-on/90 group-active:scale-x-125 group-active:bg-brand-on group-data-[separator=active]:scale-x-125 group-data-[separator=active]:bg-brand-on"
+                      />
+                    </Separator>
 
                     <Panel defaultSize="45%" minSize="18%" className="flex flex-col overflow-hidden bg-card">
                       {queryState.status === 'success' && (

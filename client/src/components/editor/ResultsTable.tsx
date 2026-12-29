@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import {
   flexRender,
   type SortingState,
@@ -114,6 +114,8 @@ interface DataGridProps {
 
 function VirtualResultGrid({ columns, rows, rawTuples }: DataGridProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const copyTimerRef = useRef<number | null>(null)
+  const shouldReduceMotion = useReducedMotion()
   const [sorting, setSorting] = useState<SortingState>([])
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
@@ -204,10 +206,22 @@ function VirtualResultGrid({ columns, rows, rawTuples }: DataGridProps) {
     if (val === null || val === undefined) return
     navigator.clipboard?.writeText(String(val)).catch(() => {})
     setCopiedKey(cellKey)
-    window.setTimeout(() => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current)
+    }
+    copyTimerRef.current = window.setTimeout(() => {
       setCopiedKey((prev) => (prev === cellKey ? null : prev))
+      copyTimerRef.current = null
     }, 1200)
   }
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   return (
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
@@ -263,7 +277,7 @@ function VirtualResultGrid({ columns, rows, rawTuples }: DataGridProps) {
             <tr
               key={row.id}
               style={{ height: ROW_HEIGHT }}
-              className="border-b border-border-subtle transition-colors even:bg-subtle/40 hover:bg-brand-muted/50"
+              className="border-b border-border-subtle transition-[background-color] duration-[120ms] even:bg-subtle/40 hover:bg-brand-muted"
             >
               <td className="px-3 py-1.5 text-right text-xs text-text-muted tabular-nums">
                 {index + 1}
@@ -278,11 +292,12 @@ function VirtualResultGrid({ columns, rows, rawTuples }: DataGridProps) {
                   <td
                     key={cell.id}
                     onClick={() => handleCopyCell(cellKey, val)}
-                    title={isNull ? 'NULL' : 'Click to copy value'}
+                    title={isNull ? 'NULL' : isCopied ? 'Copied' : 'Click to copy value'}
                     className={cn(
-                      'max-w-[280px] truncate px-3 py-1.5 whitespace-nowrap text-text-primary transition-colors',
-                      !isNull && 'cursor-pointer hover:bg-brand-muted/60',
-                      isNum && 'text-right tabular-nums'
+                      'max-w-[280px] truncate px-3 py-1.5 whitespace-nowrap text-text-primary transition-[background-color,color] duration-[140ms]',
+                      !isNull && 'cursor-pointer hover:bg-brand-light',
+                      isCopied && 'bg-brand-muted text-brand',
+                      isNum && 'text-right font-medium tabular-nums'
                     )}
                   >
                     {isNull ? (
@@ -290,10 +305,16 @@ function VirtualResultGrid({ columns, rows, rawTuples }: DataGridProps) {
                         null
                       </span>
                     ) : isCopied ? (
-                      <span className="inline-flex items-center gap-1 text-brand">
+                      <motion.span
+                        key="copied"
+                        initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: shouldReduceMotion ? 0 : 0.14, ease: [0.23, 1, 0.32, 1] }}
+                        className="inline-flex items-center gap-1 font-medium text-brand"
+                      >
                         <Check size={12} />
-                        Copied
-                      </span>
+                        <span>Copied</span>
+                      </motion.span>
                     ) : (
                       String(val)
                     )}
@@ -315,6 +336,7 @@ function VirtualResultGrid({ columns, rows, rawTuples }: DataGridProps) {
 
 export default function ResultsTable({ queryState }: Props) {
   const [showPlanDetails, setShowPlanDetails] = useState(false)
+  const shouldReduceMotion = useReducedMotion()
 
   if (queryState.status === 'idle') return <IdleState />
   if (queryState.status === 'loading') return <ExecutingState />
@@ -351,9 +373,9 @@ export default function ResultsTable({ queryState }: Props) {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={shouldReduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+      transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.23, 1, 0.32, 1] }}
       className="flex h-full flex-col bg-card"
     >
       {/* Execution status bar */}
@@ -421,10 +443,10 @@ export default function ResultsTable({ queryState }: Props) {
       <AnimatePresence initial={false}>
         {showPlanDetails && executionPlan && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
+            initial={shouldReduceMotion ? false : { height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: [0.23, 1, 0.32, 1] }}
             className="overflow-hidden border-b border-border bg-canvas"
           >
             <div className="space-y-3 px-4 py-3">

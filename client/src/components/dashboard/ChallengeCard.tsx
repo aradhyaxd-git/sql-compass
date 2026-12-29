@@ -26,7 +26,7 @@ export const ChallengeCard: React.FC<ChallengeCardProps> = ({
   return (
     <Link
       to={`/attempt/${assignment._id}`}
-      className="group flex h-full flex-col justify-between rounded-lg border border-border bg-card p-5 transition-[border-color,background-color] duration-[120ms] hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="group flex h-full flex-col justify-between rounded-lg border border-border bg-card p-5 transition-[border-color,background-color,transform] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-brand active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 motion-reduce:transition-[border-color,background-color] motion-reduce:active:scale-100"
     >
       <div>
         <div className="mb-3 flex items-center justify-between gap-2">

@@ -1,7 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Search, ChevronDown, List, LayoutGrid, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { Difficulty } from '@/types/assignment.types'
+
+const DIFFICULTY_OPTIONS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'All levels' },
+  { value: 'easy', label: 'Foundations' },
+  { value: 'medium', label: 'Intermediate' },
+  { value: 'hard', label: 'Advanced' },
+]
+
+const PILL_SPRING = { type: 'spring' as const, stiffness: 500, damping: 38, mass: 0.8 }
 
 export type Filter = 'all' | Difficulty
 export type StatusFilter = 'all' | 'solved' | 'unsolved'
@@ -37,6 +47,7 @@ export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
   const [topicOpen, setTopicOpen] = useState(false)
   const [topicSearch, setTopicSearch] = useState('')
   const menuRef = useRef<HTMLDivElement>(null)
+  const prefersReducedMotion = useReducedMotion()
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -175,18 +186,38 @@ export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
           </div>
         )}
 
-        {/* Difficulty select */}
-        <select
+        {/* Difficulty filter segmented control with shared layoutId indicator */}
+        <div
+          role="group"
           aria-label="Filter by difficulty"
-          value={filter}
-          onChange={(e) => onFilterChange(e.target.value as Filter)}
-          className="h-8 cursor-pointer rounded-md border border-border-strong bg-card px-2.5 text-[13px] text-text-secondary focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-brand"
+          className="inline-flex flex-wrap items-center rounded-md border border-border bg-subtle p-0.5"
         >
-          <option value="all">All levels</option>
-          <option value="easy">Foundations</option>
-          <option value="medium">Intermediate</option>
-          <option value="hard">Advanced</option>
-        </select>
+          {DIFFICULTY_OPTIONS.map((opt) => {
+            const active = filter === opt.value
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onFilterChange(opt.value)}
+                className={cn(
+                  'relative inline-flex h-7 cursor-pointer items-center rounded px-2.5 text-xs font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
+                  active ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="dashboard-difficulty-pill"
+                    transition={prefersReducedMotion ? { duration: 0 } : PILL_SPRING}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded bg-card shadow-sm ring-1 ring-border"
+                  />
+                )}
+                <span className="relative z-10 whitespace-nowrap">{opt.label}</span>
+              </button>
+            )
+          })}
+        </div>
 
         {/* Status select */}
         <select
@@ -212,24 +243,40 @@ export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
           aria-pressed={viewMode === 'list'}
           onClick={() => onViewModeChange('list')}
           className={cn(
-            'inline-flex h-7 cursor-pointer items-center gap-1 rounded px-2.5 text-xs font-medium transition-[background-color,color] duration-[120ms]',
-            viewMode === 'list' ? 'bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'
+            'relative inline-flex h-7 cursor-pointer items-center gap-1 rounded px-2.5 text-xs font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
+            viewMode === 'list' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
           )}
         >
-          <List size={13} />
-          <span>List</span>
+          {viewMode === 'list' && (
+            <motion.span
+              layoutId="dashboard-view-pill"
+              transition={prefersReducedMotion ? { duration: 0 } : PILL_SPRING}
+              aria-hidden="true"
+              className="absolute inset-0 rounded bg-card shadow-sm ring-1 ring-border"
+            />
+          )}
+          <List size={13} className="relative z-10" />
+          <span className="relative z-10">List</span>
         </button>
         <button
           type="button"
           aria-pressed={viewMode === 'cards'}
           onClick={() => onViewModeChange('cards')}
           className={cn(
-            'inline-flex h-7 cursor-pointer items-center gap-1 rounded px-2.5 text-xs font-medium transition-[background-color,color] duration-[120ms]',
-            viewMode === 'cards' ? 'bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'
+            'relative inline-flex h-7 cursor-pointer items-center gap-1 rounded px-2.5 text-xs font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
+            viewMode === 'cards' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
           )}
         >
-          <LayoutGrid size={13} />
-          <span>Cards</span>
+          {viewMode === 'cards' && (
+            <motion.span
+              layoutId="dashboard-view-pill"
+              transition={prefersReducedMotion ? { duration: 0 } : PILL_SPRING}
+              aria-hidden="true"
+              className="absolute inset-0 rounded bg-card shadow-sm ring-1 ring-border"
+            />
+          )}
+          <LayoutGrid size={13} className="relative z-10" />
+          <span className="relative z-10">Cards</span>
         </button>
       </div>
     </div>

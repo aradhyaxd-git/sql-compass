@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Database, Pause, Play, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Database, Pause, Play, X } from 'lucide-react'
 import Needle, { type NeedleState } from '@/components/mascot/Needle'
 
 type ClauseId = 'from' | 'join' | 'where' | 'group' | 'having' | 'select' | 'order' | 'limit'
@@ -333,6 +333,45 @@ export function QueryXRay() {
   const [isHovered, setIsHovered] = useState(false)
   const [hoveredClause, setHoveredClause] = useState<ClauseId | null>(null)
   const [pinnedTable, setPinnedTable] = useState<'customers' | 'orders' | null>(null)
+  const [copiedCellKey, setCopiedCellKey] = useState<string | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
+
+  const copyCellValue = useCallback(async (cellKey: string, rawValue: string | number) => {
+    const text = String(rawValue)
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text)
+      } else {
+        const el = document.createElement('textarea')
+        el.value = text
+        el.setAttribute('readonly', '')
+        el.style.position = 'fixed'
+        el.style.opacity = '0'
+        document.body.appendChild(el)
+        el.select()
+        document.execCommand('copy')
+        document.body.removeChild(el)
+      }
+      setCopiedCellKey(cellKey)
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedCellKey((curr) => (curr === cellKey ? null : curr))
+        copyTimerRef.current = null
+      }, 1400)
+    } catch {
+      // Clipboard access denied — fail quietly without interrupting interaction
+    }
+  }, [])
 
   const activeStage = stages[stageIdx]
   const focusedClause = hoveredClause ?? activeStage.id
@@ -345,19 +384,16 @@ export function QueryXRay() {
           ? 'idle'
           : 'running'
 
-  useEffect(() => {
-    if (reduced) {
-      setIsPlaying(false)
-    }
-  }, [reduced])
+  // Stop auto-playback when reduced motion is preferred (derived instead of setState in effect)
+  const effectivePlaying = isPlaying && !reduced
 
   useEffect(() => {
-    if (!isPlaying || isHovered) return
+    if (!effectivePlaying || isHovered) return
     const timer = window.setInterval(() => {
       setStageIdx((i) => (i + 1) % stages.length)
     }, AUTO_ADVANCE_MS)
     return () => window.clearInterval(timer)
-  }, [isPlaying, isHovered, stages.length])
+  }, [effectivePlaying, isHovered, stages.length])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -420,18 +456,25 @@ export function QueryXRay() {
                 }}
                 onMouseEnter={() => setHoveredClause(s.id)}
                 onMouseLeave={() => setHoveredClause(null)}
+                onFocus={() => setHoveredClause(s.id)}
+                onBlur={() => setHoveredClause(null)}
                 className="relative cursor-pointer rounded-md px-3 py-1.5 transition-colors duration-[120ms]"
                 style={{
                   fontFamily: "'Geist Mono', monospace",
                   fontSize: '13px',
                   fontWeight: active ? 600 : 500,
                   color: active || linked ? 'var(--xi-accent)' : 'var(--xi-secondary)',
+                  background: !active && linked ? 'var(--xi-accent-soft)' : 'transparent',
                 }}
               >
                 {active && (
                   <motion.span
                     layoutId="xray-stage-pill"
-                    transition={{ type: 'spring', stiffness: 440, damping: 32, mass: 0.7 }}
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 440, damping: 32, mass: 0.7 }
+                    }
                     className="absolute inset-0 rounded-md border"
                     style={{ background: 'var(--xi-accent-soft)', borderColor: 'var(--xi-accent)' }}
                   />
@@ -448,25 +491,35 @@ export function QueryXRay() {
             style={{ fontFamily: "'Geist Mono', monospace", fontSize: '13px', color: 'var(--xi-secondary)' }}
           >
             <Needle state={needleState} size={22} />
-            <span className="inline-flex items-center gap-1">
-              <motion.span
-                key={`in-${activeStage.inCount}`}
-                initial={reduced ? false : { opacity: 0, y: -5 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18 }}
-              >
-                {activeStage.inCount}
-              </motion.span>
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <span className="relative inline-flex min-w-[1.5ch] justify-end overflow-hidden">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={`in-${activeStage.inCount}`}
+                    initial={reduced ? false : { opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? undefined : { opacity: 0, y: 8 }}
+                    transition={reduced ? { duration: 0 } : { duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                  >
+                    {activeStage.inCount}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
               <span>in →</span>
-              <motion.strong
-                key={`out-${activeStage.outCount}`}
-                initial={reduced ? false : { opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18 }}
-                style={{ color: 'var(--xi-text)' }}
-              >
-                {activeStage.outCount}
-              </motion.strong>
+              <span className="relative inline-flex min-w-[1.5ch] justify-end overflow-hidden">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.strong
+                    key={`out-${activeStage.outCount}`}
+                    initial={reduced ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? undefined : { opacity: 0, y: -8 }}
+                    transition={reduced ? { duration: 0 } : { duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    style={{ color: 'var(--xi-text)' }}
+                  >
+                    {activeStage.outCount}
+                  </motion.strong>
+                </AnimatePresence>
+              </span>
               <span>out</span>
             </span>
           </div>
@@ -709,15 +762,72 @@ export function QueryXRay() {
                         textDecoration: row.dropped ? 'line-through' : 'none',
                       }}
                     >
-                      {activeStage.columns.map((col) => (
-                        <td
-                          key={col.key}
-                          className={`px-6 py-3 ${col.numeric ? 'text-right' : 'text-left'}`}
-                          style={{ color: row.dropped ? 'var(--xi-error)' : 'var(--xi-text)' }}
-                        >
-                          {row.cells[col.key]}
-                        </td>
-                      ))}
+                      {activeStage.columns.map((col) => {
+                        const cellKey = `${activeStage.id}:${row.key}:${col.key}`
+                        const value = row.cells[col.key]
+                        const isCopied = copiedCellKey === cellKey
+                        return (
+                          <td
+                            key={col.key}
+                            className={`p-0 ${col.numeric ? 'text-right' : 'text-left'}`}
+                            style={{ color: row.dropped ? 'var(--xi-error)' : 'var(--xi-text)' }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => void copyCellValue(cellKey, value)}
+                              title="Click to copy value"
+                              aria-label={
+                                isCopied ? `Copied ${String(value)}` : `Copy ${String(value)}`
+                              }
+                              className={`group/cell relative flex w-full cursor-pointer items-center px-6 py-3 transition-[background-color,color] duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--xi-accent)] ${
+                                col.numeric ? 'justify-end text-right' : 'justify-start text-left'
+                              }`}
+                              style={{
+                                background: isCopied ? 'var(--xi-accent-soft)' : 'transparent',
+                                color: 'inherit',
+                                textDecoration: row.dropped ? 'line-through' : 'none',
+                              }}
+                            >
+                              <span
+                                className="transition-opacity duration-150"
+                                style={{ opacity: isCopied ? 0.25 : 1 }}
+                              >
+                                {value}
+                              </span>
+                              <AnimatePresence initial={false}>
+                                {isCopied && (
+                                  <motion.span
+                                    key="copied"
+                                    initial={reduced ? false : { opacity: 0, scale: 0.9, y: 2 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={reduced ? undefined : { opacity: 0, scale: 0.95, y: -2 }}
+                                    transition={
+                                      reduced
+                                        ? { duration: 0 }
+                                        : { duration: 0.16, ease: [0.23, 1, 0.32, 1] }
+                                    }
+                                    className="pointer-events-none absolute inset-y-0 inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium whitespace-nowrap"
+                                    style={{
+                                      ...(col.numeric ? { right: '1.25rem' } : { left: '1.25rem' }),
+                                      height: 'fit-content',
+                                      margin: 'auto 0',
+                                      fontSize: '12px',
+                                      background: 'var(--xi-surface)',
+                                      color: 'var(--xi-accent)',
+                                      border: '1px solid var(--xi-accent)',
+                                      boxShadow: 'var(--shadow-sm)',
+                                      textDecoration: 'none',
+                                    }}
+                                  >
+                                    <Check size={12} aria-hidden="true" />
+                                    Copied
+                                  </motion.span>
+                                )}
+                              </AnimatePresence>
+                            </button>
+                          </td>
+                        )
+                      })}
                       {activeStage.rows.some((r) => r.dropped) && (
                         <td
                           className="px-6 py-3 text-right"

@@ -164,7 +164,7 @@ export default function Dashboard() {
                 </div>
                 <Link
                   to={`/attempt/${continueItem.assignment._id}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-brand bg-brand px-3.5 text-xs font-semibold text-brand-on transition-[background-color,border-color] duration-[120ms] hover:bg-brand-hover hover:border-brand-hover"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-brand bg-brand px-3.5 text-xs font-semibold text-brand-on transition-[background-color,border-color,transform] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-brand-hover hover:border-brand-hover active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 motion-reduce:active:scale-100"
                 >
                   <span>Resume</span>
                   <ArrowRight size={13} />
@@ -238,14 +238,21 @@ export default function Dashboard() {
                     const isSolved = solvedIds.has(assignment._id)
                     const meta = DIFFICULTY_META[assignment.difficulty]
                     return (
-                      <TableRow key={assignment._id}>
-                        <TableCell className="font-mono text-xs text-text-muted">
+                      <TableRow
+                        key={assignment._id}
+                        className="group focus-within:bg-subtle/60"
+                      >
+                        <TableCell className="relative font-mono text-xs text-text-muted">
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 left-0 w-[2px] origin-center scale-y-0 bg-brand transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-y-100 group-focus-within:scale-y-100 motion-reduce:transition-none"
+                          />
                           {String(number).padStart(3, '0')}
                         </TableCell>
                         <TableCell>
                           <Link
                             to={`/attempt/${assignment._id}`}
-                            className="font-medium text-text-primary hover:text-brand"
+                            className="rounded-sm font-medium text-text-primary transition-colors duration-[120ms] hover:text-brand focus-visible:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
                           >
                             {assignment.title}
                           </Link>

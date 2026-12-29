@@ -1,7 +1,7 @@
-import { useRef } from 'react'
+import { useRef, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { ArrowRight, Layers, Cpu, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Layers, Cpu, ShieldCheck, type LucideIcon } from 'lucide-react'
 import LaserFlow from '@/components/ui/LaserFlow'
 import StarBorder from '@/components/ui/StarBorder'
 import QueryXRay from '@/components/xray/QueryXRay'
@@ -31,6 +31,82 @@ const STORY_STEPS = [
     icon: ShieldCheck,
   },
 ]
+
+interface StoryStep {
+  num: string
+  title: string
+  desc: string
+  href: string
+  icon: LucideIcon
+}
+
+interface StoryCueCardProps {
+  step: StoryStep
+  shouldReduceMotion: boolean | null
+}
+
+function StoryCueCard({ step, shouldReduceMotion }: StoryCueCardProps) {
+  const Icon = step.icon
+  const cardRef = useRef<HTMLAnchorElement>(null)
+
+  const handleMouseMove = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (shouldReduceMotion || !cardRef.current) return
+    const rect = cardRef.current.getBoundingClientRect()
+    cardRef.current.style.setProperty('--mx', `${e.clientX - rect.left}px`)
+    cardRef.current.style.setProperty('--my', `${e.clientY - rect.top}px`)
+  }
+
+  return (
+    <a
+      ref={cardRef}
+      href={step.href}
+      onMouseMove={handleMouseMove}
+      className="group relative flex items-start gap-3.5 overflow-hidden rounded-xl border border-border bg-card/80 px-4 py-3.5 backdrop-blur-sm transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-brand-border hover:bg-card active:translate-y-0 active:scale-[0.985]"
+    >
+      {!shouldReduceMotion && (
+        <>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-xl opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+            style={{
+              background:
+                'radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--brand-primary) 10%, transparent), transparent 70%)',
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-xl p-[1px] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+            style={{
+              background:
+                'radial-gradient(170px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--brand-primary) 65%, transparent), transparent 70%)',
+              WebkitMask:
+                'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+              WebkitMaskComposite: 'xor',
+              mask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+              maskComposite: 'exclude',
+            }}
+          />
+        </>
+      )}
+      <span className="relative z-10 mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-elevated text-brand transition-colors group-hover:border-brand-border group-hover:bg-brand-muted">
+        <Icon size={15} />
+      </span>
+      <div className="relative z-10 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[11px] text-text-muted tabular-nums">
+            {step.num}
+          </span>
+          <span className="text-[13.5px] font-semibold text-text-primary transition-colors group-hover:text-brand">
+            {step.title}
+          </span>
+        </div>
+        <p className="mt-0.5 text-[12.5px] text-text-secondary">
+          {step.desc}
+        </p>
+      </div>
+    </a>
+  )
+}
 
 interface LandingHeroProps {
   isDark: boolean
@@ -176,33 +252,13 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
           transition={{ duration: 0.45, delay: 0.28, ease: EASE_OUT }}
           className="mt-10 grid grid-cols-1 gap-3 text-left sm:grid-cols-3"
         >
-          {STORY_STEPS.map((step) => {
-            const Icon = step.icon
-            return (
-              <a
-                key={step.num}
-                href={step.href}
-                className="group flex items-start gap-3.5 rounded-xl border border-border bg-card/80 px-4 py-3.5 backdrop-blur-sm transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-brand-border hover:bg-card"
-              >
-                <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-elevated text-brand transition-colors group-hover:border-brand-border group-hover:bg-brand-muted">
-                  <Icon size={15} />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] text-text-muted tabular-nums">
-                      {step.num}
-                    </span>
-                    <span className="text-[13.5px] font-semibold text-text-primary transition-colors group-hover:text-brand">
-                      {step.title}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[12.5px] text-text-secondary">
-                    {step.desc}
-                  </p>
-                </div>
-              </a>
-            )
-          })}
+          {STORY_STEPS.map((step) => (
+            <StoryCueCard
+              key={step.num}
+              step={step}
+              shouldReduceMotion={shouldReduceMotion}
+            />
+          ))}
         </motion.div>
       </div>
     </section>

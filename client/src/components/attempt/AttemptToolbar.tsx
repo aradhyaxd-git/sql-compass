@@ -1,6 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Play, RotateCcw, Check, AlignLeft } from 'lucide-react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { ArrowLeft, Play, Square, RotateCcw, Check, AlignLeft } from 'lucide-react'
 import Badge from '@/components/ui/Badge'
 import type { Difficulty } from '@/types/assignment.types'
 import { getRunShortcut } from '@/utils/platform'
@@ -33,9 +34,10 @@ export const AttemptToolbar: React.FC<AttemptToolbarProps> = ({
   onRun,
 }) => {
   const cfg = DIFFICULTY_LABELS[difficulty] || DIFFICULTY_LABELS.easy
+  const shouldReduceMotion = useReducedMotion()
 
   return (
-    <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
+    <div className="relative flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
       <div className="flex min-w-0 items-center gap-2.5">
         <Link
           to="/dashboard"
@@ -60,10 +62,35 @@ export const AttemptToolbar: React.FC<AttemptToolbarProps> = ({
           onClick={onFormat}
           disabled={!sql.trim()}
           title="Format SQL query"
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-subtle px-2.5 text-xs font-medium text-text-secondary transition-[color,background-color] duration-[120ms] hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-8 min-w-[92px] cursor-pointer items-center justify-center gap-1.5 rounded-md border border-border bg-subtle px-2.5 text-xs font-medium text-text-secondary transition-[color,background-color,border-color] duration-[120ms] hover:border-border-strong hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {formatted ? <Check size={12} className="text-online" /> : <AlignLeft size={12} />}
-          <span>{formatted ? 'Formatted' : 'Format'}</span>
+          <AnimatePresence mode="wait" initial={false}>
+            {formatted ? (
+              <motion.span
+                key="formatted"
+                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.14, ease: [0.23, 1, 0.32, 1] }}
+                className="inline-flex items-center gap-1.5 text-online"
+              >
+                <Check size={12} />
+                <span>Formatted</span>
+              </motion.span>
+            ) : (
+              <motion.span
+                key="format"
+                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.14, ease: [0.23, 1, 0.32, 1] }}
+                className="inline-flex items-center gap-1.5"
+              >
+                <AlignLeft size={12} />
+                <span>Format</span>
+              </motion.span>
+            )}
+          </AnimatePresence>
         </button>
 
         {sql.trim() !== '' && (
@@ -71,7 +98,7 @@ export const AttemptToolbar: React.FC<AttemptToolbarProps> = ({
             type="button"
             onClick={onReset}
             title="Reset editor"
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-subtle px-2.5 text-xs font-medium text-text-secondary transition-[color,background-color] duration-[120ms] hover:text-text-primary"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-subtle px-2.5 text-xs font-medium text-text-secondary transition-[color,background-color,border-color] duration-[120ms] hover:border-border-strong hover:text-text-primary"
           >
             <RotateCcw size={12} />
             <span>Reset</span>
@@ -81,25 +108,75 @@ export const AttemptToolbar: React.FC<AttemptToolbarProps> = ({
         <button
           type="button"
           onClick={onRun}
+          aria-busy={queryLoading}
           className={
             queryLoading
-              ? 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-danger/30 bg-danger-bg px-3.5 text-xs font-semibold text-danger transition-[opacity,transform] duration-[120ms] active:scale-[0.98]'
-              : 'inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-brand bg-brand px-3.5 text-xs font-semibold text-brand-on transition-[background-color,border-color,transform] duration-[120ms] hover:bg-brand-hover hover:border-brand-hover active:scale-[0.98]'
+              ? 'inline-flex h-8 min-w-[112px] cursor-pointer items-center justify-center gap-1.5 rounded-md border border-danger/35 bg-danger-bg px-3.5 text-xs font-semibold text-danger transition-[background-color,border-color,color,transform] duration-[150ms] hover:border-danger/55 active:scale-[0.98]'
+              : 'inline-flex h-8 min-w-[112px] cursor-pointer items-center justify-center gap-2 rounded-md border border-brand bg-brand px-3.5 text-xs font-semibold text-brand-on transition-[background-color,border-color,color,transform] duration-[150ms] hover:border-brand-hover hover:bg-brand-hover active:scale-[0.98]'
           }
         >
-          {queryLoading ? (
-            <span>Cancel</span>
-          ) : (
-            <>
-              <Play size={12} fill="currentColor" />
-              <span>Run</span>
-              <kbd className="rounded bg-black/15 px-1.5 py-0.5 font-mono text-xs leading-none">
-                {getRunShortcut()}
-              </kbd>
-            </>
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {queryLoading ? (
+              <motion.span
+                key="cancel"
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 2 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -2 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.14, ease: [0.23, 1, 0.32, 1] }}
+                className="inline-flex items-center gap-1.5"
+              >
+                <Square size={10} fill="currentColor" />
+                <span>Cancel</span>
+              </motion.span>
+            ) : (
+              <motion.span
+                key="run"
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 2 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -2 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.14, ease: [0.23, 1, 0.32, 1] }}
+                className="inline-flex items-center gap-2"
+              >
+                <Play size={12} fill="currentColor" />
+                <span>Run</span>
+                <kbd className="rounded bg-black/15 px-1.5 py-0.5 font-mono text-xs leading-none">
+                  {getRunShortcut()}
+                </kbd>
+              </motion.span>
+            )}
+          </AnimatePresence>
         </button>
       </div>
+
+      {/* Animated Cobalt Indigo progress hairline along bottom edge while executing */}
+      <AnimatePresence>
+        {queryLoading && (
+          <motion.div
+            key="run-progress-track"
+            aria-hidden="true"
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-brand-muted"
+          >
+            {shouldReduceMotion ? (
+              <div className="h-full w-full bg-brand opacity-70" />
+            ) : (
+              <motion.div
+                className="h-full w-[38%] rounded-full bg-brand"
+                initial={{ x: '-100%' }}
+                animate={{ x: '360%' }}
+                transition={{
+                  repeat: Infinity,
+                  duration: 1.15,
+                  ease: [0.4, 0, 0.2, 1],
+                }}
+              />
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
