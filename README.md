@@ -26,7 +26,9 @@ SQL Compass is a full-stack SQL learning and interview preparation platform feat
 - **Styling**: Tailwind CSS v4, Lucide React, Sonner
 - **Editor**: CodeMirror 6 (`@codemirror/lang-sql`, OneDark theme)
 - **State & Networking**: TanStack React Query v5, Axios
-- **Animation**: Framer Motion
+- **Animation & UI**: Framer Motion, Recharts, React Flow (`@xyflow/react`), TanStack Table/Virtual
+- **Analytics**: Vercel Web Analytics (`@vercel/analytics`)
+- **Testing**: Vitest, React Testing Library
 
 ### Backend (`backend/`)
 - **Runtime**: Node.js 22 LTS, TypeScript, Express.js
@@ -151,7 +153,12 @@ Access the application at `http://localhost:5173`.
 
 ### Unit & Security Tests (11 Suites)
 ```bash
+# Backend suites
 cd backend
+npm test
+
+# Frontend unit & component suites
+cd ../client
 npm test
 ```
 1. `sqlSanitizer.test.ts` — AST parsing, single-statement enforcement, denylist blocking
@@ -181,6 +188,7 @@ Benchmarks `compiledHintGraph` against `evals/hint-cases.jsonl` and enforces CI 
 
 ## Documentation Index
 
+- [Contributing Guide](./CONTRIBUTING.md): Local setup, commit conventions, quality checks, and PR checklist.
 - [Architecture Reference](./docs/architecture.md): Dual-DB design, AST sandbox, judge engine, and security hardening.
 - [API Reference](./docs/api-reference.md): REST endpoint contracts, auth, rate limits, and responses.
 - [Deployment Guide](./docs/deployment.md): Production setup for Vercel, Render, Neon, and MongoDB Atlas.

@@ -8,3 +8,7 @@ ARCHITECTURE.md
 .DS_Store
 .agents/
 skills-lock.json
+CLAUDE.md
+.claude/settings.local.json
+.codex/
+.impeccable/
