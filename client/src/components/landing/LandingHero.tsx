@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import Antigravity from '@/components/ui/Antigravity'
+import StarBorder from '@/components/ui/StarBorder'
 import QueryXRay from '@/components/xray/QueryXRay'
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
@@ -69,16 +70,28 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
           transition={{ duration: 0.34, delay: 0.11, ease: EASE_OUT }}
           className="mt-8 flex flex-wrap items-center justify-center gap-3"
         >
-          <Link
+          <StarBorder
+            as={Link}
             to={isSignedIn ? '/dashboard' : '/auth/register'}
-            className="group inline-flex h-11 items-center gap-2 rounded-lg bg-cta px-6 text-sm font-semibold text-cta-fg transition-colors hover:bg-cta-hover active:scale-[0.97]"
+            theme={isDark ? 'dark' : 'light'}
+            color={isDark ? '#E07A5F' : '#C2613F'}
+            trailColor={isDark ? '#FFFFFF' : '#141413'}
+            backgroundColor={isDark ? '#141414' : '#141413'}
+            textColor={isDark ? '#FFFFFF' : '#FCFBF8'}
+            borderColor={isDark ? 'rgba(255,255,255,0.16)' : 'rgba(20,20,19,0.18)'}
+            hover="lap"
+            clickPulse
+            glow={isDark ? 0.55 : 0.35}
+            radius={10}
+            className="group"
+            innerClassName="h-11 px-6 text-sm font-semibold"
           >
             <span>Start practising</span>
             <ArrowRight
               size={15}
               className="transition-transform duration-150 group-hover:translate-x-0.5"
             />
-          </Link>
+          </StarBorder>
           <Link
             to="/xray"
             className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-canvas/80 px-5 text-sm font-medium text-text-primary backdrop-blur-sm transition-colors hover:bg-subtle active:scale-[0.97]"

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import Antigravity from '@/components/ui/Antigravity'
+import TechText from '@/components/ui/TechText'
 import Needle from '@/components/mascot/Needle'
 
 interface LandingClosingProps {
@@ -14,72 +14,65 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
 
   return (
     <>
-      <section className="bg-canvas px-5 py-24 sm:py-28">
-        <div className="relative mx-auto max-w-[1160px] overflow-hidden rounded-3xl border border-border-strong bg-card px-8 py-20 sm:px-14 sm:py-24">
-          <div
-            className="pointer-events-none absolute inset-0"
-            aria-hidden="true"
-            style={{
-              maskImage: 'radial-gradient(ellipse 85% 90% at 82% 50%, black 15%, transparent 80%)',
-              WebkitMaskImage:
-                'radial-gradient(ellipse 85% 90% at 82% 50%, black 15%, transparent 80%)',
-            }}
-          >
-            <Antigravity
-              lightMode={!isDark}
-              colors={
-                isDark
-                  ? ['#E07A5F', '#FFFFFF', '#525252']
-                  : ['#C2613F', '#141413', '#9A968E']
-              }
-              colorMode="flow"
-              count={680}
-              magnetRadius={15}
-              ringRadius={14}
-              particleSize={0.9}
-              ambient={0.1}
-              opacity={isDark ? 0.5 : 0.32}
-              autoAnimate={true}
-              interactive={true}
-              clickRipple={true}
-              intro={false}
+      <section className="overflow-hidden border-t border-border bg-canvas px-5 py-24 sm:py-32">
+        <div className="mx-auto flex max-w-[1160px] flex-col items-center text-center">
+          <div className="mb-6 inline-flex items-center gap-2.5">
+            <Needle state={ctaHover ? 'correct' : 'idle'} size={24} />
+            <span className="font-mono text-xs tracking-[0.04em] text-text-muted">
+              PostgreSQL 16 sandbox
+            </span>
+          </div>
+
+          <div className="w-full max-w-[1120px]">
+            <TechText
+              text="SQL COMPASS"
+              fontFamily="'Geist', -apple-system, BlinkMacSystemFont, sans-serif"
+              fontWeight={600}
+              fontSize="clamp(2.6rem, 9.6vw, 7.6rem)"
+              letterSpacing={-0.035}
+              color={isDark ? '#ECECEC' : '#141413'}
+              accentColor={isDark ? '#E07A5F' : '#C2613F'}
+              align="center"
+              reveal={0.26}
+              dashLength={5}
+              dashGap={4}
+              specks={16}
+              selection={true}
+              labels={true}
+              draggable={true}
+              bounce={0.44}
+              sweep={true}
+              speed={1}
+              clickKick={true}
+              intro="metrics"
+              introDuration={1050}
+              guides={false}
             />
           </div>
 
-          <div className="relative z-10 flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
-            <div className="max-w-xl">
-              <div className="mb-5 inline-flex items-center gap-2.5">
-                <Needle state={ctaHover ? 'correct' : 'idle'} size={28} />
-                <span className="font-mono text-xs text-text-muted">SQL Compass</span>
-              </div>
-              <h2 className="font-serif text-[clamp(2.2rem,4vw,3.4rem)] leading-[1.06] font-normal tracking-[-0.025em] text-text-primary">
-                Write real queries. Understand every row.
-              </h2>
-              <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.6] text-text-secondary">
-                No local database setup required. Pick one of 39 challenges and start immediately.
-              </p>
-            </div>
+          <p className="mt-4 max-w-[50ch] text-[16px] leading-[1.6] text-text-secondary sm:text-[17px]">
+            Write real queries and understand every row. Pick one of 39 challenges — no local setup required.
+          </p>
 
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to={isSignedIn ? '/dashboard' : '/auth/register'}
-                onMouseEnter={() => setCtaHover(true)}
-                onMouseLeave={() => setCtaHover(false)}
-                className="group inline-flex h-12 items-center gap-2 rounded-lg bg-cta px-6 text-sm font-semibold text-cta-fg transition-all duration-150 hover:bg-cta-hover active:scale-[0.97]"
-              >
-                <span>Start practising</span>
-                <ArrowRight
-                  size={15}
-                  className="transition-transform duration-150 group-hover:translate-x-0.5"
-                />
-              </Link>
-              <Link
-                to="/dashboard"
-                className="inline-flex h-12 items-center rounded-lg border border-border-strong bg-canvas/85 px-6 text-sm font-medium text-text-primary backdrop-blur-sm transition-colors duration-150 hover:bg-subtle active:scale-[0.97]"
-              >
-                Browse challenges
-              </Link>
-            </div>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to={isSignedIn ? '/dashboard' : '/auth/register'}
+              onMouseEnter={() => setCtaHover(true)}
+              onMouseLeave={() => setCtaHover(false)}
+              className="group inline-flex h-12 items-center gap-2 rounded-lg bg-cta px-6 text-sm font-semibold text-cta-fg transition-all duration-150 hover:bg-cta-hover active:scale-[0.97]"
+            >
+              <span>Start practising</span>
+              <ArrowRight
+                size={15}
+                className="transition-transform duration-150 group-hover:translate-x-0.5"
+              />
+            </Link>
+            <Link
+              to="/dashboard"
+              className="inline-flex h-12 items-center rounded-lg border border-border-strong bg-canvas px-6 text-sm font-medium text-text-primary transition-colors duration-150 hover:bg-subtle active:scale-[0.97]"
+            >
+              Browse challenges
+            </Link>
           </div>
         </div>
       </section>

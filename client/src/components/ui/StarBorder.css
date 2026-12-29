@@ -1,0 +1,87 @@
+.star-border {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sb-fg, #ffffff);
+  border-radius: var(--sb-radius, 10px);
+  text-decoration: none;
+  cursor: pointer;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.star-border:active {
+  transform: scale(0.975);
+}
+
+.star-border:focus-visible {
+  box-shadow: 0 0 0 2px var(--sb-accent, #e07a5f);
+}
+
+.star-border[data-theme='light'] {
+  --sb-bg: #141413;
+  --sb-fg: #fcfbf8;
+  --sb-border: rgba(20, 20, 19, 0.18);
+  --sb-accent: #c2613f;
+}
+
+.star-border[data-theme='dark'] {
+  --sb-bg: #141414;
+  --sb-fg: #ffffff;
+  --sb-border: rgba(255, 255, 255, 0.16);
+  --sb-accent: #e07a5f;
+}
+
+.star-border__canvas {
+  position: absolute;
+  inset: calc(var(--sb-bleed, 16px) * -1);
+  width: calc(100% + var(--sb-bleed, 16px) * 2);
+  height: calc(100% + var(--sb-bleed, 16px) * 2);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.star-border__inner {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--sb-radius, 10px);
+  background: var(--sb-bg, #141414);
+  color: var(--sb-fg, #ffffff);
+  border: 1px solid var(--sb-border, rgba(255, 255, 255, 0.16));
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.star-border:hover .star-border__inner {
+  border-color: color-mix(in srgb, var(--sb-accent, #e07a5f) 38%, var(--sb-border, rgba(255, 255, 255, 0.16)));
+}
+
+.star-border[data-theme='dark']:hover .star-border__inner {
+  background: color-mix(in srgb, var(--sb-bg, #141414) 90%, #ffffff 10%);
+}
+
+.star-border[data-theme='light']:hover .star-border__inner {
+  background: color-mix(in srgb, var(--sb-bg, #141413) 88%, #ffffff 12%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-border {
+    transition: none;
+  }
+
+  .star-border:active {
+    transform: none;
+  }
+}
