@@ -125,6 +125,10 @@ app.get('/health/deep', async (_, res) => {
   })
 })
 
+app.get('/', (_req, res) => {
+  res.status(200).json({ status: 'ok', service: 'sql-compass-backend' })
+})
+
 app.use('/api/auth', authRoutes)
 app.use('/api/assignments', assignmentRoutes)
 app.use('/api/query', executionRoutes)

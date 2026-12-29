@@ -72,8 +72,6 @@ export const AuthLayout: React.FC = () => {
     handleOAuthCallback(oauthCode)
       .then((res) => {
         if (!active) return
-        setSearchParams({}, { replace: true })
-        window.history.replaceState({}, '', window.location.pathname)
         setOauthError(null)
         setSettledOAuthCode(oauthCode)
 
@@ -91,7 +89,10 @@ export const AuthLayout: React.FC = () => {
         } else {
           toast.success('Signed in with Google')
           navigate('/dashboard', { replace: true })
+          return
         }
+
+        setSearchParams({}, { replace: true })
       })
       .catch((err: unknown) => {
         if (!active) return
