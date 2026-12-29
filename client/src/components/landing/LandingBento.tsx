@@ -10,6 +10,7 @@ import {
 } from 'framer-motion'
 import { CheckCircle2, AlertCircle, Copy, Check, Terminal, ShieldCheck, ArrowRight } from 'lucide-react'
 import Needle from '@/components/mascot/Needle'
+import CompassAgentMascot from '@/components/mascot/CompassAgentMascot'
 import ThoughtLine from '@/components/ui/ThoughtLine'
 import AgentRelay from '@/components/ui/AgentRelay'
 import { cn } from '@/lib/cn'
@@ -550,9 +551,9 @@ export default function LandingBento() {
                 {/* Interactive hint level drawer */}
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-subtle/60 px-4 py-3.5">
                   <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <Needle
-                      state={hintIdx === 2 ? 'correct' : 'idle'}
-                      size={20}
+                    <CompassAgentMascot
+                      state={hintIdx === 2 ? 'happy' : 'idle'}
+                      size={36}
                       className="shrink-0"
                     />
                     <AnimatePresence mode="wait">
@@ -751,9 +752,9 @@ export default function LandingBento() {
                     duration={680}
                     sourceIcon={<Needle state="correct" size={20} />}
                     agents={[
-                      { id: 'claude', name: 'Claude Code', task: 'Hints & evaluation', color: '#5B7CFA' },
-                      { id: 'cursor', name: 'Cursor', task: 'Schema inspection', color: '#34D399' },
-                      { id: 'postgres', name: 'PostgreSQL 16', task: 'Isolated sandbox', color: '#FBBF24' },
+                      { id: 'claude', name: 'Claude Code', task: 'Hints & evaluation', color: '#E4E4E7' },
+                      { id: 'cursor', name: 'Cursor', task: 'Schema inspection', color: '#A1A1AA' },
+                      { id: 'postgres', name: 'PostgreSQL 16', task: 'Isolated sandbox', color: '#22C55E' },
                     ]}
                   />
                 </div>

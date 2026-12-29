@@ -211,6 +211,13 @@ export default function Attempt() {
                       <div className="min-h-0 flex-1 overflow-hidden">
                         <SQLEditor value={sql} onChange={handleSqlChange} onRun={handleRunQuery} schema={cmSchema} />
                       </div>
+                      <HintPanel
+                        hintData={hintData}
+                        hint={hint}
+                        isLoading={hintLoading}
+                        onRequest={() => requestHint(sql)}
+                        onClear={clearHint}
+                      />
                     </Panel>
 
                     <Separator className="group relative flex h-1.5 cursor-row-resize items-center justify-center bg-border transition-[background-color] duration-[120ms] hover:bg-brand active:bg-brand focus-visible:bg-brand focus-visible:outline-none data-[separator=active]:bg-brand">
@@ -234,14 +241,6 @@ export default function Attempt() {
                       </div>
                     </Panel>
                   </Group>
-
-                  <HintPanel
-                    hintData={hintData}
-                    hint={hint}
-                    isLoading={hintLoading}
-                    onRequest={() => requestHint(sql)}
-                    onClear={clearHint}
-                  />
                 </Panel>
               </Group>
             </div>
@@ -299,8 +298,17 @@ export default function Attempt() {
                 </div>
               </div>
 
-              <div className="min-h-[38%] flex-1 overflow-hidden border-b border-border bg-card">
-                <SQLEditor value={sql} onChange={handleSqlChange} onRun={handleRunQuery} schema={cmSchema} />
+              <div className="flex min-h-[38%] flex-1 flex-col overflow-hidden border-b border-border bg-card">
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <SQLEditor value={sql} onChange={handleSqlChange} onRun={handleRunQuery} schema={cmSchema} />
+                </div>
+                <HintPanel
+                  hintData={hintData}
+                  hint={hint}
+                  isLoading={hintLoading}
+                  onRequest={() => requestHint(sql)}
+                  onClear={clearHint}
+                />
               </div>
 
               <div className="flex min-h-[34%] flex-1 flex-col overflow-hidden bg-card">
@@ -316,14 +324,6 @@ export default function Attempt() {
                   <ResultsTable queryState={queryState} />
                 </div>
               </div>
-
-              <HintPanel
-                hintData={hintData}
-                hint={hint}
-                isLoading={hintLoading}
-                onRequest={() => requestHint(sql)}
-                onClear={clearHint}
-              />
             </div>
           )}
         </div>
