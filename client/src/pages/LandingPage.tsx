@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Lenis from 'lenis'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion'
 import { Sun, Moon, Command } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
@@ -35,6 +37,25 @@ export default function Landing() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [logoHover, setLogoHover] = useState(false)
   const [hoveredNav, setHoveredNav] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (shouldReduceMotion) return undefined
+    const lenis = new Lenis({
+      duration: 1.05,
+      smoothWheel: true,
+    })
+    lenis.on('scroll', ScrollTrigger.update)
+    let rafId = 0
+    const raf = (time: number) => {
+      lenis.raf(time)
+      rafId = requestAnimationFrame(raf)
+    }
+    rafId = requestAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(rafId)
+      lenis.destroy()
+    }
+  }, [shouldReduceMotion])
 
   const { scrollYProgress } = useScroll()
   const navProgress = useSpring(scrollYProgress, {
