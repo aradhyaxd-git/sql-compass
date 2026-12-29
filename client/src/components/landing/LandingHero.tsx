@@ -66,20 +66,20 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <LaserFlow
           surfaceRef={xraySurfaceRef}
-          beamPosition={0.62}
+          beamPosition={0.78}
           color={isDark ? '#E07A5F' : '#C2613F'}
           theme={isDark ? 'dark' : 'light'}
-          intensity={isDark ? 1.55 : 0.95}
-          beamWidth={1.35}
+          intensity={isDark ? 1.45 : 0.92}
+          beamWidth={1.25}
           flare={1.45}
-          spread={1.65}
+          spread={1.7}
           spill={1.05}
-          fog={0.22}
-          dust={1.35}
-          streaks={1.4}
-          dots={0.85}
-          pulse={1.25}
-          speed={1.25}
+          fog={0.2}
+          dust={1.3}
+          streaks={1.35}
+          dots={0.8}
+          pulse={1.2}
+          speed={1.2}
           mouseInteraction={true}
           intro={true}
         />

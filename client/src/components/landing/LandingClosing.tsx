@@ -19,23 +19,23 @@ export default function LandingClosing({ isDark, isSignedIn }: LandingClosingPro
 
   return (
     <div className="relative overflow-hidden border-t border-border bg-canvas">
-      {/* Ambient LaserFlow landing softly on the footer edge */}
+      {/* Ambient LaserFlow framed off-center so it never washes out centered text */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <LaserFlow
           surfaceRef={footerRef}
-          beamPosition={0.5}
+          beamPosition={0.82}
           color={isDark ? '#E07A5F' : '#C2613F'}
           theme={isDark ? 'dark' : 'light'}
-          intensity={isDark ? 1.05 : 0.65}
-          beamWidth={1.15}
-          flare={1.25}
-          spread={1.9}
-          spill={0.4}
-          fog={0.18}
-          dust={0.95}
-          streaks={1.1}
-          dots={0.65}
-          pulse={1.0}
+          intensity={isDark ? 0.88 : 0.62}
+          beamWidth={1.0}
+          flare={1.2}
+          spread={1.85}
+          spill={0.45}
+          fog={0.14}
+          dust={0.85}
+          streaks={1.0}
+          dots={0.55}
+          pulse={0.95}
           speed={1.0}
           mouseInteraction={true}
           intro={false}
