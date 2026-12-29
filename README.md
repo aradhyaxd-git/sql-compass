@@ -25,7 +25,9 @@ SQL Compass is a production-grade, full-stack SQL learning and interview prepara
 - **Editor**: CodeMirror 6 with SQL language grammar and OneDark theme
 - **State & Data Fetching**: TanStack React Query v5
 - **Authentication**: Clerk React SDK
-- **Animation & UI**: Framer Motion, Lucide React
+- **Animation & UI**: Framer Motion, Lucide React, Recharts, React Flow (`@xyflow/react`), TanStack Table/Virtual
+- **Analytics**: Vercel Web Analytics (`@vercel/analytics`)
+- **Testing**: Vitest, React Testing Library
 
 ### Backend (`backend/`)
 - **Runtime**: Node.js 22 LTS, TypeScript
@@ -151,14 +153,19 @@ Access the application at `http://localhost:5173`.
 
 ## Testing & Quality Gates
 
-The backend includes 9 automated verification suites:
+The backend includes 11 automated verification suites and the frontend includes Vitest + React Testing Library tests:
 
 ```bash
+# Backend suites
 cd backend
+npm test
+
+# Frontend unit & component suites
+cd ../client
 npm test
 ```
 
-Verification includes:
+Backend verification includes:
 1. `sqlSanitizer.test.ts`: Legitimate query parsing, comment stripping, AST validation, and injection prevention.
 2. `judgeService.test.ts`: Unordered multiset matching, order-dependent validation, and null-tolerant comparison.
 3. `hintCacheService.test.ts`: SHA-256 query hashing, TTL expiration, and entry eviction.
@@ -168,6 +175,8 @@ Verification includes:
 7. `writeSandbox.test.ts`: Ephemeral rollback verification on `UPDATE` and `DELETE` queries.
 8. `mcpServer.test.ts`: Model Context Protocol JSON-RPC tool endpoints.
 9. `securityHardening.test.ts`: Malformed cookie crash resilience, CORS validation, and result payload budget enforcement.
+10. `authSecurity.test.ts`: Authentication and session security checks.
+11. `rateLimiter.test.ts`: Per-user endpoint rate limiting verification.
 
 ---
 
@@ -206,6 +215,7 @@ Verification includes:
 
 ## Documentation Index
 
+- [Contributing Guide](./CONTRIBUTING.md): Local setup, commit conventions, quality checks, and PR checklist.
 - [Architecture Reference](./docs/architecture.md): Comprehensive system design, data flows, and security model.
 - [API Reference](./docs/api-reference.md): REST endpoint contracts, schemas, and error responses.
 - [Deployment Guide](./docs/deployment.md): Step-by-step production operations and platform configuration.
