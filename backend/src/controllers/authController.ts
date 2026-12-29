@@ -17,7 +17,32 @@ import {
 
 import { getAuthCookieOptions, getClearCookieOptions, AUTH_COOKIE_NAME } from '../utils/cookieUtils.js'
 import User from '../models/User.js'
-import { logger } from '../utils/logger.js'
+import { logger, getCurrentRequestId, updateTraceUser } from '../utils/logger.js'
+
+function sendAuthError(
+  res: Response,
+  status: number,
+  event: string,
+  error: unknown,
+  context?: Record<string, unknown>
+): void {
+  const msg = error instanceof Error ? error.message : String(error)
+  const requestId = getCurrentRequestId()
+  const payload = {
+    event,
+    requestId,
+    statusCode: status,
+    error: msg,
+    ...(error instanceof Error && status >= 500 ? { stack: error.stack } : {}),
+    ...context,
+  }
+  if (status >= 500) {
+    logger.error(`Auth error [${event}]: ${msg}`, payload)
+  } else {
+    logger.warn(`Auth rejected [${event}]: ${msg}`, payload)
+  }
+  res.status(status).json({ success: false, message: msg, requestId })
+}
 
 export const getGoogleUrl = (req: Request, res: Response): void => {
   try {
@@ -29,9 +54,7 @@ export const getGoogleUrl = (req: Request, res: Response): void => {
     const url = getGoogleAuthorizationUrl(redirectUri)
     res.status(200).json({ success: true, data: { url } })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    logger.error('Failed to generate Google auth URL', { event: 'google_url_error', error: msg })
-    res.status(500).json({ success: false, message: msg })
+    sendAuthError(res, 500, 'google_url_error', error)
   }
 }
 
@@ -52,9 +75,7 @@ export const googleCallback = async (req: Request, res: Response): Promise<void>
     const result = await exchangeGoogleCode(code, effectiveRedirectUri)
     res.status(200).json({ success: true, ...result })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    logger.error('Google OAuth token exchange failed', { event: 'google_callback_error', error: msg })
-    res.status(401).json({ success: false, message: msg })
+    sendAuthError(res, 401, 'google_callback_error', error)
   }
 }
 
@@ -70,8 +91,7 @@ export const setUsernameController = async (req: Request, res: Response): Promis
     const result = await setUsernameWithChallenge(String(challengeToken), String(username))
     res.status(200).json({ success: true, ...result })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(400).json({ success: false, message: msg })
+    sendAuthError(res, 400, 'set_username_error', error)
   }
 }
 
@@ -93,8 +113,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
     res.status(201).json({ success: true, ...result })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(400).json({ success: false, message: msg })
+    sendAuthError(res, 400, 'register_error', error)
   }
 }
 
@@ -110,8 +129,7 @@ export const passwordLogin = async (req: Request, res: Response): Promise<void> 
     const result = await authenticateWithPassword(String(username), String(password))
     res.status(200).json({ success: true, ...result })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(401).json({ success: false, message: msg })
+    sendAuthError(res, 401, 'password_login_error', error)
   }
 }
 
@@ -125,14 +143,14 @@ export const verify2FALoginController = async (req: Request, res: Response): Pro
     }
 
     const result = await verify2FALogin(String(challengeToken), String(code))
+    if (result.user?.id) updateTraceUser(result.user.id)
     res.cookie(AUTH_COOKIE_NAME, result.token, getAuthCookieOptions())
     res.status(200).json({
       success: true,
       data: { user: result.user },
     })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(401).json({ success: false, message: msg })
+    sendAuthError(res, 401, 'verify_2fa_login_error', error)
   }
 }
 
@@ -146,14 +164,14 @@ export const confirm2FASetupWithChallengeController = async (req: Request, res: 
     }
 
     const result = await confirm2FASetupWithChallenge(String(challengeToken), String(code))
+    if (result.user?.id) updateTraceUser(result.user.id)
     res.cookie(AUTH_COOKIE_NAME, result.token, getAuthCookieOptions())
     res.status(200).json({
       success: true,
       data: { user: result.user },
     })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(400).json({ success: false, message: msg })
+    sendAuthError(res, 400, 'confirm_2fa_setup_challenge_error', error)
   }
 }
 
@@ -168,8 +186,7 @@ export const setup2FAController = async (req: Request, res: Response): Promise<v
     const data = await generate2FASetup(userId)
     res.status(200).json({ success: true, data })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(500).json({ success: false, message: msg })
+    sendAuthError(res, 500, 'setup_2fa_error', error)
   }
 }
 
@@ -190,8 +207,7 @@ export const confirm2FAController = async (req: Request, res: Response): Promise
     const result = await confirm2FASetup(userId, String(code))
     res.status(200).json({ success: true, message: result.message })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(400).json({ success: false, message: msg })
+    sendAuthError(res, 400, 'confirm_2fa_error', error)
   }
 }
 
@@ -209,8 +225,7 @@ export const forgotPasswordController = async (req: Request, res: Response): Pro
       data: result,
     })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(400).json({ success: false, message: msg })
+    sendAuthError(res, 400, 'forgot_password_error', error)
   }
 }
 
@@ -223,14 +238,14 @@ export const resetPasswordController = async (req: Request, res: Response): Prom
     }
 
     const result = await completePasswordReset(String(challengeToken), String(code), String(newPassword))
+    if (result.user?.id) updateTraceUser(result.user.id)
     res.cookie(AUTH_COOKIE_NAME, result.token, getAuthCookieOptions())
     res.status(200).json({
       success: true,
       data: { user: result.user },
     })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(400).json({ success: false, message: msg })
+    sendAuthError(res, 400, 'reset_password_error', error)
   }
 }
 
@@ -242,6 +257,8 @@ export const getCurrentUser = async (req: Request, res: Response): Promise<void>
       res.status(401).json({ success: false, message: 'Not authenticated' })
       return
     }
+
+    updateTraceUser(userId)
 
     const user = await User.findById(userId).lean()
     if (!user) {
@@ -276,8 +293,7 @@ export const getCurrentUser = async (req: Request, res: Response): Promise<void>
       },
     })
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-    res.status(500).json({ success: false, message: msg })
+    sendAuthError(res, 500, 'get_current_user_error', error)
   }
 }
 
