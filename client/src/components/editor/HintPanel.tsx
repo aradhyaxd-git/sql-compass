@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { HelpCircle, X, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
+import { X, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import LatticeLoader from '@/components/ui/LatticeLoader'
+import Needle from '@/components/mascot/Needle'
 import type { HintData } from '@/types/query.types'
 import { DURATION, EASE_OUT } from '@/lib/motion'
 
@@ -45,7 +46,7 @@ export default function HintPanel({ hintData, hint, isLoading, onRequest, onClea
             className="inline-flex cursor-pointer items-center gap-1.5 rounded text-[13px] font-semibold text-text-primary transition-[color] duration-[120ms] hover:text-brand"
           >
             {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-            <HelpCircle size={14} className="text-brand" />
+            <Needle state={isLoading ? 'running' : hint ? 'correct' : 'idle'} size={20} />
             <span>Hints</span>
           </button>
 

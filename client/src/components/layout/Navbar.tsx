@@ -5,6 +5,7 @@ import { useTheme } from '@/context/ThemeContext'
 import { useAuth } from '@/context/AuthContext'
 import ShortcutsModal from '@/components/ui/ShortcutsModal'
 import CommandPalette from '@/components/ui/CommandPalette'
+import Needle from '@/components/mascot/Needle'
 import UserAvatar from '@/components/ui/UserAvatar'
 import { isMacPlatform } from '@/utils/platform'
 
@@ -58,14 +59,10 @@ export default function Navbar() {
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
         <Link to="/dashboard" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img
-            src="/logo.png"
-            alt="SQL Compass Logo"
-            style={{ width: 28, height: 28, objectFit: 'contain' }}
-          />
+          <Needle state="idle" size={22} />
           <span style={{
             fontFamily: 'var(--font-display)',
-            fontWeight: 700,
+            fontWeight: 600,
             fontSize: 15,
             color: 'var(--text-primary)',
             letterSpacing: '-0.02em',

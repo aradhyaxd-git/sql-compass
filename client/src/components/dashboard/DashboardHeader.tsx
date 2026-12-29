@@ -31,11 +31,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h1
             style={{
-              fontFamily: 'var(--font-display)',
-              fontWeight: 700,
-              fontSize: 22,
+              fontFamily: 'var(--font-serif)',
+              fontWeight: 450,
+              fontOpticalSizing: 'auto',
+              fontSize: 36,
               color: 'var(--text-primary)',
-              letterSpacing: '-0.02em',
+              letterSpacing: '-0.015em',
+              lineHeight: 1.12,
               margin: 0,
             }}
           >

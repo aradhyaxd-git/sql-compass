@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Outlet, Navigate, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
-import { BrandMark } from '@/components/landing/LandingNav'
+import Needle from '@/components/mascot/Needle'
 import { toast } from 'sonner'
 import { useAuth, AuthLoginResponse } from '@/context/AuthContext'
 import Alert from '@/components/ui/Alert'
@@ -143,7 +143,7 @@ export const AuthLayout: React.FC = () => {
           zIndex: 1,
         }}
       >
-        <BrandMark />
+        <Needle state="idle" size={26} />
         <span
           style={{
             fontFamily: 'var(--font-display)',
