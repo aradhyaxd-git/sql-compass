@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Database, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Database, Pause, Play, X } from 'lucide-react'
 import Needle, { type NeedleState } from '@/components/mascot/Needle'
 
 type ClauseId = 'from' | 'join' | 'where' | 'group' | 'having' | 'select' | 'order' | 'limit'
@@ -323,10 +323,14 @@ function buildStages(): StageSpec[] {
   ]
 }
 
+const AUTO_ADVANCE_MS = 2800
+
 export function QueryXRay() {
   const reduced = useReducedMotion()
   const stages = useMemo(() => buildStages(), [])
   const [stageIdx, setStageIdx] = useState(0)
+  const [isPlaying, setIsPlaying] = useState(true)
+  const [isHovered, setIsHovered] = useState(false)
   const [hoveredClause, setHoveredClause] = useState<ClauseId | null>(null)
   const [pinnedTable, setPinnedTable] = useState<'customers' | 'orders' | null>(null)
 
@@ -342,13 +346,29 @@ export function QueryXRay() {
           : 'running'
 
   useEffect(() => {
+    if (reduced) {
+      setIsPlaying(false)
+    }
+  }, [reduced])
+
+  useEffect(() => {
+    if (!isPlaying || isHovered) return
+    const timer = window.setInterval(() => {
+      setStageIdx((i) => (i + 1) % stages.length)
+    }, AUTO_ADVANCE_MS)
+    return () => window.clearInterval(timer)
+  }, [isPlaying, isHovered, stages.length])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (e.key === 'ArrowRight') {
         e.preventDefault()
+        setIsPlaying(false)
         setStageIdx((i) => Math.min(stages.length - 1, i + 1))
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
+        setIsPlaying(false)
         setStageIdx((i) => Math.max(0, i - 1))
       } else if (e.key === 'Escape') {
         setPinnedTable(null)
@@ -358,14 +378,21 @@ export function QueryXRay() {
     return () => window.removeEventListener('keydown', onKey)
   }, [stages.length])
 
+  const pausePlayback = () => setIsPlaying(false)
+
   const jumpToClause = (clause: ClauseId) => {
     const idx = stages.findIndex((s) => s.id === clause)
-    if (idx !== -1) setStageIdx(idx)
+    if (idx !== -1) {
+      pausePlayback()
+      setStageIdx(idx)
+    }
   }
 
   return (
     <div
       className="overflow-hidden rounded-2xl border"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       style={{
         background: 'var(--xi-surface)',
         borderColor: 'var(--xi-rule-strong)',
@@ -374,10 +401,10 @@ export function QueryXRay() {
     >
       {/* Scrubber bar (13px minimum, readable clickable controls) */}
       <div
-        className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3"
+        className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-5 sm:px-6"
         style={{ background: 'var(--xi-elevated)', borderColor: 'var(--xi-rule)' }}
       >
-        <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Execution stages">
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Execution stages">
           {stages.map((s, idx) => {
             const active = idx === stageIdx
             const linked = hoveredClause === s.id
@@ -387,10 +414,13 @@ export function QueryXRay() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setStageIdx(idx)}
+                onClick={() => {
+                  pausePlayback()
+                  setStageIdx(idx)
+                }}
                 onMouseEnter={() => setHoveredClause(s.id)}
                 onMouseLeave={() => setHoveredClause(null)}
-                className="relative cursor-pointer rounded-md px-2.5 py-1.5 transition-colors duration-[120ms]"
+                className="relative cursor-pointer rounded-md px-3 py-1.5 transition-colors duration-[120ms]"
                 style={{
                   fontFamily: "'Geist Mono', monospace",
                   fontSize: '13px',
@@ -440,12 +470,29 @@ export function QueryXRay() {
               <span>out</span>
             </span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label={isPlaying ? 'Pause auto-playback' : 'Play auto-playback'}
+              aria-pressed={isPlaying}
+              onClick={() => setIsPlaying((playing) => !playing)}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border transition-colors duration-[120ms]"
+              style={{
+                borderColor: isPlaying ? 'var(--xi-accent)' : 'var(--xi-rule-strong)',
+                background: isPlaying ? 'var(--xi-accent-soft)' : 'transparent',
+                color: isPlaying ? 'var(--xi-accent)' : 'var(--xi-text)',
+              }}
+            >
+              {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+            </button>
             <button
               type="button"
               aria-label="Previous clause"
               disabled={stageIdx === 0}
-              onClick={() => setStageIdx((i) => Math.max(0, i - 1))}
+              onClick={() => {
+                pausePlayback()
+                setStageIdx((i) => Math.max(0, i - 1))
+              }}
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border disabled:opacity-35"
               style={{ borderColor: 'var(--xi-rule-strong)', color: 'var(--xi-text)' }}
             >
@@ -455,7 +502,10 @@ export function QueryXRay() {
               type="button"
               aria-label="Next clause"
               disabled={stageIdx === stages.length - 1}
-              onClick={() => setStageIdx((i) => Math.min(stages.length - 1, i + 1))}
+              onClick={() => {
+                pausePlayback()
+                setStageIdx((i) => Math.min(stages.length - 1, i + 1))
+              }}
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border disabled:opacity-35"
               style={{ borderColor: 'var(--xi-rule-strong)', color: 'var(--xi-text)' }}
             >
@@ -466,13 +516,16 @@ export function QueryXRay() {
       </div>
 
       {/* Range scrubber */}
-      <div className="border-b px-4 py-2.5" style={{ borderColor: 'var(--xi-rule)', background: 'var(--xi-surface)' }}>
+      <div className="border-b px-5 py-5 sm:px-6" style={{ borderColor: 'var(--xi-rule)', background: 'var(--xi-surface)' }}>
         <input
           type="range"
           min={0}
           max={stages.length - 1}
           value={stageIdx}
-          onChange={(e) => setStageIdx(Number(e.target.value))}
+          onChange={(e) => {
+            pausePlayback()
+            setStageIdx(Number(e.target.value))
+          }}
           aria-label="Scrub logical execution stage"
           className="h-1.5 w-full cursor-pointer accent-[var(--xi-accent)]"
         />
@@ -489,7 +542,7 @@ export function QueryXRay() {
           }}
         >
           <div
-            className="flex-1 py-4"
+            className="flex-1 py-6"
             style={{ fontFamily: "'Geist Mono', monospace", fontSize: '15px', lineHeight: 1.7 }}
           >
             {SQL_LINES.map((line, idx) => {
@@ -508,7 +561,7 @@ export function QueryXRay() {
                       jumpToClause(line.clause)
                     }
                   }}
-                  className="flex cursor-pointer items-baseline gap-4 py-1 pr-4 pl-3 transition-[background-color,border-color] duration-[150ms]"
+                  className="flex cursor-pointer items-baseline gap-4 py-1.5 pr-5 pl-4 transition-[background-color,border-color] duration-[150ms]"
                   style={{
                     borderLeft: isFocused ? '3px solid var(--xi-accent)' : '3px solid transparent',
                     background: isFocused ? 'var(--xi-accent-soft)' : 'transparent',
@@ -541,7 +594,7 @@ export function QueryXRay() {
 
           {/* Schema peek buttons (13px, readable) */}
           <div
-            className="flex flex-wrap items-center gap-2 border-t px-5 py-3"
+            className="flex flex-wrap items-center gap-2 border-t px-6 py-4"
             style={{ borderColor: 'var(--xi-rule)', fontSize: '13px' }}
           >
             <span style={{ color: 'var(--xi-secondary)' }}>Schema peek:</span>
@@ -608,7 +661,7 @@ export function QueryXRay() {
 
         {/* Intermediate rows stage (24px title, 15px summary, 13px headers, 15px mono data) */}
         <div className="flex flex-col">
-          <div className="border-b px-5 py-4" style={{ borderColor: 'var(--xi-rule)' }}>
+          <div className="border-b px-6 py-5" style={{ borderColor: 'var(--xi-rule)' }}>
             <div className="flex items-baseline gap-2.5">
               <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '13px', fontWeight: 500, color: 'var(--xi-accent)' }}>
                 Step {stageIdx + 1} of {stages.length}
@@ -617,7 +670,7 @@ export function QueryXRay() {
                 {activeStage.label}
               </h2>
             </div>
-            <p className="mt-1" style={{ fontSize: '15px', lineHeight: 1.55, color: 'var(--xi-secondary)' }}>
+            <p className="mt-1.5" style={{ fontSize: '15px', lineHeight: 1.55, color: 'var(--xi-secondary)' }}>
               {activeStage.summary}
             </p>
           </div>
@@ -629,13 +682,13 @@ export function QueryXRay() {
                   {activeStage.columns.map((col) => (
                     <th
                       key={col.key}
-                      className={`px-5 py-3 font-medium ${col.numeric ? 'text-right' : 'text-left'}`}
+                      className={`px-6 py-3.5 font-medium ${col.numeric ? 'text-right' : 'text-left'}`}
                     >
                       {col.label}
                     </th>
                   ))}
                   {activeStage.rows.some((r) => r.dropped) && (
-                    <th className="px-5 py-3 text-right font-medium">result</th>
+                    <th className="px-6 py-3.5 text-right font-medium">result</th>
                   )}
                 </tr>
               </thead>
@@ -659,7 +712,7 @@ export function QueryXRay() {
                       {activeStage.columns.map((col) => (
                         <td
                           key={col.key}
-                          className={`px-5 py-2.5 ${col.numeric ? 'text-right' : 'text-left'}`}
+                          className={`px-6 py-3 ${col.numeric ? 'text-right' : 'text-left'}`}
                           style={{ color: row.dropped ? 'var(--xi-error)' : 'var(--xi-text)' }}
                         >
                           {row.cells[col.key]}
@@ -667,7 +720,7 @@ export function QueryXRay() {
                       ))}
                       {activeStage.rows.some((r) => r.dropped) && (
                         <td
-                          className="px-5 py-2.5 text-right"
+                          className="px-6 py-3 text-right"
                           style={{ fontSize: '13px', color: row.dropped ? 'var(--xi-error)' : 'var(--xi-accent)' }}
                         >
                           {row.note ?? 'kept'}
