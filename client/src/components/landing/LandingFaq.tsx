@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Minus } from 'lucide-react'
+import { cn } from '@/lib/cn'
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
@@ -46,17 +47,32 @@ export default function LandingFaq() {
           {FAQS.map((item, i) => {
             const open = openFaq === i
             return (
-              <div key={item.q}>
+              <div
+                key={item.q}
+                className={cn(
+                  'border-l-2 transition-colors duration-200',
+                  open ? 'border-l-brand bg-subtle/45' : 'border-l-transparent'
+                )}
+              >
                 <button
                   type="button"
                   onClick={() => setOpenFaq(open ? null : i)}
                   aria-expanded={open}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-subtle/50"
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-subtle/50 focus-visible:-outline-offset-2"
                 >
-                  <span className="text-[15px] font-medium text-text-primary">{item.q}</span>
-                  <span className="shrink-0 text-text-muted">
-                    {open ? <Minus size={16} /> : <Plus size={16} />}
+                  <span className="font-sans text-[15px] font-medium tracking-[-0.01em] text-text-primary">
+                    {item.q}
                   </span>
+                  <motion.span
+                    animate={{ rotate: open ? 180 : 0 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
+                    className={cn(
+                      'shrink-0 transition-colors duration-200',
+                      open ? 'text-brand' : 'text-text-muted'
+                    )}
+                  >
+                    {open ? <Minus size={16} /> : <Plus size={16} />}
+                  </motion.span>
                 </button>
                 <AnimatePresence initial={false}>
                   {open && (
@@ -67,7 +83,7 @@ export default function LandingFaq() {
                       transition={{ duration: 0.2, ease: EASE_OUT }}
                       className="overflow-hidden"
                     >
-                      <p className="px-5 pb-4 text-sm leading-relaxed text-text-secondary">
+                      <p className="max-w-[64ch] px-5 pb-4.5 font-sans text-[14.5px] leading-[1.65] text-text-secondary">
                         {item.a}
                       </p>
                     </motion.div>

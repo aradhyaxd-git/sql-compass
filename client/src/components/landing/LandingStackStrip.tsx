@@ -316,10 +316,10 @@ export default function LandingStackStrip() {
   return (
     <section
       aria-label="Works with your daily stack"
-      className="border-y border-border bg-card py-14"
+      className="border-y border-border bg-card py-9"
     >
-      <div className="mx-auto flex max-w-[1160px] flex-col items-center gap-6 px-5">
-        <p className="text-center text-xs font-medium tracking-[0.04em] text-text-muted">
+      <div className="mx-auto flex max-w-[1160px] flex-col items-center gap-4 px-5">
+        <p className="text-center font-mono text-[11px] font-medium tracking-[0.1em] text-text-muted uppercase">
           Works with your daily stack
         </p>
 
@@ -328,17 +328,17 @@ export default function LandingStackStrip() {
             logos={STACK_LOGOS}
             speed={95}
             direction="left"
-            gap={56}
-            logoHeight={24}
+            gap={48}
+            logoHeight={22}
             labels="inline"
             fadeOut
             scaleOnHover
             hoverSpeed={0}
             draggable
-            muted={0.55}
+            muted={0.8}
             scrollBoost={0.18}
             ariaLabel="Technologies that work with SQL Compass"
-            className="font-mono"
+            className="font-mono [&_.logoloop__item-inner]:text-text-primary [&_.logoloop__item-inner]:transition-[opacity,transform,color] [&_.logoloop__item-inner]:duration-200 [&_.logoloop__item:hover_.logoloop__item-inner]:opacity-100"
           />
         </div>
       </div>

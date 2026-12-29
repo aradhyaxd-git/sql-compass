@@ -63,7 +63,18 @@ export default function LandingProblems() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          <div className="flex items-center justify-between gap-4 border-b border-border bg-subtle/60 px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.04em] text-text-muted uppercase">
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="w-8 shrink-0 tabular-nums">#</span>
+              <span>Challenge</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-4">
+              <span className="hidden w-24 text-right sm:inline">Clause</span>
+              <span className="w-16 text-right">Level</span>
+              <span aria-hidden="true" className="w-3.5 shrink-0" />
+            </div>
+          </div>
           <div className="divide-y divide-border">
             <AnimatePresence mode="popLayout">
               {filteredProblems.map((p) => (
@@ -77,10 +88,14 @@ export default function LandingProblems() {
                 >
                   <Link
                     to="/dashboard"
-                    className="group flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-subtle/70"
+                    className="group relative flex items-center justify-between gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-subtle/70 focus-visible:-outline-offset-2"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-[2px] origin-center scale-y-0 bg-brand transition-transform duration-200 ease-out group-hover:scale-y-100 group-focus-visible:scale-y-100"
+                    />
                     <div className="flex min-w-0 items-center gap-4">
-                      <span className="font-mono text-xs text-text-muted tabular-nums">
+                      <span className="w-8 shrink-0 font-mono text-xs text-text-muted tabular-nums">
                         {p.id}
                       </span>
                       <span className="truncate text-[14.5px] font-medium text-text-primary transition-colors group-hover:text-brand">
@@ -89,12 +104,12 @@ export default function LandingProblems() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-4">
-                      <span className="hidden font-mono text-xs text-text-muted sm:inline">
+                      <span className="hidden w-24 text-right font-mono text-xs text-text-muted sm:inline">
                         {p.topic}
                       </span>
                       <span
                         className={cn(
-                          'w-14 text-right font-mono text-xs capitalize',
+                          'w-16 text-right font-mono text-xs capitalize',
                           p.difficulty === 'easy'
                             ? 'text-online'
                             : p.difficulty === 'medium'
@@ -106,7 +121,7 @@ export default function LandingProblems() {
                       </span>
                       <ArrowRight
                         size={14}
-                        className="-translate-x-1 text-brand opacity-0 transition-[opacity,transform] duration-150 group-hover:translate-x-0 group-hover:opacity-100"
+                        className="w-3.5 shrink-0 -translate-x-1 text-brand opacity-0 transition-[opacity,transform] duration-150 group-hover:translate-x-0 group-hover:opacity-100"
                       />
                     </div>
                   </Link>
@@ -114,13 +129,13 @@ export default function LandingProblems() {
               ))}
             </AnimatePresence>
           </div>
-          <div className="flex items-center justify-between border-t border-border bg-subtle/60 px-5 py-3.5 text-xs text-text-secondary">
+          <div className="flex items-center justify-between border-t border-border bg-subtle/60 px-5 py-3 text-xs text-text-secondary">
             <span className="font-mono tabular-nums">
               {filteredProblems.length} shown of 39 total
             </span>
             <Link
               to="/dashboard"
-              className="group inline-flex items-center gap-1 font-medium text-brand hover:underline"
+              className="btn-sheen group -mr-2.5 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium text-brand transition-colors hover:bg-brand-muted"
             >
               <span>Open full problem bank</span>
               <ArrowRight

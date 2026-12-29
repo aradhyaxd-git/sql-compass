@@ -36,7 +36,7 @@ const CASES: SandboxCase[] = [
     badge: 'Blocked by sanitizer',
     resultLabel: 'Blocked',
     timing: '1 ms',
-    summary: 'Destructive DDL statements are rejected before reaching PostgreSQL.',
+    summary: 'Destructive DDL is rejected by the sanitizer before reaching PostgreSQL 16.',
     steps: [
       { title: '1. Run SQL', detail: 'DROP TABLE employees' },
       { title: '2. Guardrail checks', detail: 'Sanitizer flags DDL statement' },
@@ -56,7 +56,7 @@ const CASES: SandboxCase[] = [
     badge: 'Rolled back cleanly',
     resultLabel: 'Rolled back cleanly',
     timing: '4 ms',
-    summary: 'Write exercises run inside ephemeral transactions and restore original rows.',
+    summary: 'PostgreSQL 16 runs writes inside an ephemeral transaction and rolls back original rows.',
     steps: [
       { title: '1. Run SQL', detail: 'UPDATE inside BEGIN block' },
       { title: '2. Guardrail checks', detail: 'Ephemeral txn enforces ROLLBACK' },
@@ -76,7 +76,7 @@ const CASES: SandboxCase[] = [
     badge: '5s timeout · 500 row cap',
     resultLabel: 'Blocked',
     timing: '5,000 ms',
-    summary: 'Execution enforces a 5,000ms statement timeout and 2 MB response budget.',
+    summary: 'PostgreSQL 16 cancels the query at its 5,000 ms statement_timeout and 2 MB budget.',
     steps: [
       { title: '1. Run SQL', detail: '3-way Cartesian product' },
       { title: '2. Guardrail checks', detail: '5s timeout & 500 row cap hit' },
@@ -93,6 +93,7 @@ const CASES: SandboxCase[] = [
 export default function LandingSandbox() {
   const [activeIdx, setActiveIdx] = useState(1)
   const [runPhase, setRunPhase] = useState<RunPhase>('idle')
+  const [runId, setRunId] = useState(0)
   const timerRef = useRef<number | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
   const reduced = useReducedMotion()
@@ -106,6 +107,7 @@ export default function LandingSandbox() {
   const snapshotY = useTransform(scrollYProgress, [0, 1], [22, -18])
 
   const current = CASES[activeIdx]
+  const activeStepIdx = runPhase === 'idle' ? 0 : runPhase === 'running' ? 1 : 2
 
   useEffect(() => {
     return () => {
@@ -122,19 +124,27 @@ export default function LandingSandbox() {
     }
   }
 
-  const handleSelectCase = (index: number) => {
+  const triggerRun = () => {
     clearTimer()
-    setActiveIdx(index)
-    setRunPhase('idle')
-  }
-
-  const handleSimulateRun = () => {
-    clearTimer()
+    setRunId((id) => id + 1)
+    if (reduced) {
+      setRunPhase('done')
+      return
+    }
     setRunPhase('running')
     timerRef.current = window.setTimeout(() => {
       setRunPhase('done')
       timerRef.current = null
-    }, 400)
+    }, 440)
+  }
+
+  const handleSelectCase = (index: number) => {
+    setActiveIdx(index)
+    triggerRun()
+  }
+
+  const handleSimulateRun = () => {
+    triggerRun()
   }
 
   const needleState: NeedleState =
@@ -148,6 +158,7 @@ export default function LandingSandbox() {
 
   return (
     <section
+      id="story-sandbox"
       ref={sectionRef}
       className="border-b border-border bg-card/50 px-5 py-24 sm:py-32"
     >
@@ -177,8 +188,8 @@ export default function LandingSandbox() {
                 {activeIdx === i && (
                   <motion.span
                     layoutId="sandbox-tab-pill"
-                    transition={SPRING}
-                    className="absolute inset-0 rounded-lg border border-border-strong bg-elevated"
+                    transition={reduced ? { duration: 0 } : SPRING}
+                    className="absolute inset-0 rounded-lg border border-border-strong bg-elevated shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
                   />
                 )}
                 <span className="relative z-10">{item.label}</span>
@@ -193,10 +204,8 @@ export default function LandingSandbox() {
           className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3"
         >
           {current.steps.map((step, i) => {
-            const isActive =
-              (runPhase === 'idle' && i === 0) ||
-              (runPhase === 'running' && i === 1) ||
-              (runPhase === 'done' && i === 2)
+            const isActive = i === activeStepIdx
+            const isComplete = i < activeStepIdx
             const isGuardrail = i === 1
             const showGuardrailTone =
               isGuardrail && (runPhase === 'done' || runPhase === 'running')
@@ -206,7 +215,7 @@ export default function LandingSandbox() {
               <li
                 key={step.title}
                 className={cn(
-                  'relative flex flex-col justify-between gap-1.5 rounded-xl border bg-card px-4 py-3.5 transition-colors duration-200',
+                  'relative flex flex-col justify-between gap-1.5 overflow-hidden rounded-xl border bg-card px-4 py-3.5 transition-colors duration-200',
                   showPreservedTone
                     ? current.blocked
                       ? 'border-danger/45 bg-danger-bg/30'
@@ -256,15 +265,46 @@ export default function LandingSandbox() {
                 <AnimatePresence mode="wait">
                   <motion.span
                     key={`${current.id}-step-${i}`}
-                    initial={{ opacity: 0, transform: 'translateY(3px)' }}
-                    animate={{ opacity: 1, transform: 'translateY(0px)' }}
-                    exit={{ opacity: 0, transform: 'translateY(-3px)' }}
-                    transition={{ duration: 0.14, ease: EASE_OUT }}
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(3px)' }}
+                    animate={reduced ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-3px)' }}
+                    transition={reduced ? { duration: 0 } : { duration: 0.14, ease: EASE_OUT }}
                     className="font-mono text-[12px] leading-[1.45] text-text-secondary"
                   >
                     {step.detail}
                   </motion.span>
                 </AnimatePresence>
+
+                {/* Animated copper progress bar along the bottom edge */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border-subtle/50"
+                >
+                  <motion.span
+                    key={isActive ? `${current.id}-${runId}-${runPhase}` : `${current.id}-${i}`}
+                    initial={
+                      reduced
+                        ? false
+                        : { scaleX: isComplete ? 1 : 0, opacity: isComplete || isActive ? 1 : 0 }
+                    }
+                    animate={{
+                      scaleX: isComplete || isActive ? 1 : 0,
+                      opacity: isComplete ? 0.5 : isActive ? 1 : 0,
+                    }}
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : {
+                            duration: isActive ? (runPhase === 'running' ? 0.44 : 0.34) : 0.2,
+                            ease: EASE_OUT,
+                          }
+                    }
+                    className={cn(
+                      'block h-full w-full origin-left bg-brand',
+                      isActive && runPhase === 'running' && 'bg-gradient-to-r from-brand/70 via-brand to-brand'
+                    )}
+                  />
+                </span>
               </li>
             )
           })}
@@ -274,7 +314,7 @@ export default function LandingSandbox() {
           {/* SQL Console pane */}
           <motion.div
             style={{ y: reduced ? 0 : consoleY }}
-            className="flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card lg:col-span-7"
+            className="flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] lg:col-span-7"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-subtle/70 px-5 py-3.5 font-mono text-xs">
               <span className="text-text-secondary">sandbox_session.sql</span>
@@ -293,10 +333,10 @@ export default function LandingSandbox() {
               <AnimatePresence mode="wait">
                 <motion.pre
                   key={current.id}
-                  initial={{ opacity: 0, transform: 'translateY(4px)' }}
-                  animate={{ opacity: 1, transform: 'translateY(0px)' }}
-                  exit={{ opacity: 0, transform: 'translateY(-4px)' }}
-                  transition={{ duration: 0.16, ease: EASE_OUT }}
+                  initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(4px)' }}
+                  animate={reduced ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
+                  exit={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-4px)' }}
+                  transition={reduced ? { duration: 0 } : { duration: 0.16, ease: EASE_OUT }}
                   className="m-0 overflow-x-auto font-mono text-[13.5px] leading-[1.8] text-text-primary"
                 >
                   {current.sql}
@@ -307,18 +347,29 @@ export default function LandingSandbox() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-subtle/40 px-5 py-3.5">
               <div className="flex min-w-0 items-center gap-2.5 text-xs text-text-secondary">
                 <Needle state={needleState} size={18} className="shrink-0" />
-                <span className="leading-[1.45]">{current.summary}</span>
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={`${current.id}-summary`}
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(2px)' }}
+                    animate={reduced ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-2px)' }}
+                    transition={reduced ? { duration: 0 } : { duration: 0.14, ease: EASE_OUT }}
+                    className="leading-[1.45]"
+                  >
+                    {current.summary}
+                  </motion.span>
+                </AnimatePresence>
               </div>
 
               <div className="flex shrink-0 items-center gap-2.5">
                 <AnimatePresence mode="wait">
                   {runPhase !== 'idle' && (
                     <motion.span
-                      key={runPhase}
-                      initial={{ opacity: 0, transform: 'translateY(3px)' }}
-                      animate={{ opacity: 1, transform: 'translateY(0px)' }}
-                      exit={{ opacity: 0, transform: 'translateY(-3px)' }}
-                      transition={{ duration: 0.14, ease: EASE_OUT }}
+                      key={`${current.id}-${runPhase}`}
+                      initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(3px)' }}
+                      animate={reduced ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
+                      exit={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-3px)' }}
+                      transition={reduced ? { duration: 0 } : { duration: 0.14, ease: EASE_OUT }}
                       className={cn(
                         'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-medium tabular-nums',
                         runPhase === 'running'
@@ -351,7 +402,7 @@ export default function LandingSandbox() {
                   disabled={runPhase === 'running'}
                   aria-busy={runPhase === 'running'}
                   className={cn(
-                    'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-3.5 py-1.5 font-mono text-xs font-semibold text-text-primary transition-[transform,colors] hover:border-brand-border hover:bg-brand-muted hover:text-brand active:scale-[0.96] disabled:cursor-wait disabled:opacity-75'
+                    'btn-sheen inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-3.5 py-1.5 font-mono text-xs font-semibold text-text-primary transition-[transform,colors] hover:border-brand-border hover:bg-brand-muted hover:text-brand active:scale-[0.96] disabled:cursor-wait disabled:opacity-75'
                   )}
                 >
                   <Play size={12} className="shrink-0" />
@@ -364,7 +415,7 @@ export default function LandingSandbox() {
           {/* Live table state */}
           <motion.div
             style={{ y: reduced ? 0 : snapshotY }}
-            className="flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card lg:col-span-5"
+            className="flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] lg:col-span-5"
           >
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-subtle/70 px-5 py-3.5 font-mono text-xs">
@@ -392,8 +443,14 @@ export default function LandingSandbox() {
                   <span className="text-right">salary</span>
                 </div>
                 {current.rows.map((row) => (
-                  <div
-                    key={row.id}
+                  <motion.div
+                    key={`${current.id}-${row.id}`}
+                    animate={
+                      row.changed && runPhase === 'done' && !reduced
+                        ? { scale: [1, 1.012, 1] }
+                        : { scale: 1 }
+                    }
+                    transition={{ duration: 0.28, ease: EASE_OUT }}
                     className={cn(
                       'grid grid-cols-[40px_1fr_auto] gap-3 px-5 py-3 tabular-nums transition-colors',
                       row.changed
@@ -406,7 +463,7 @@ export default function LandingSandbox() {
                     <span className="text-text-muted">{row.id}</span>
                     <span>{row.name}</span>
                     <span className="text-right">{row.salary}</span>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             </div>

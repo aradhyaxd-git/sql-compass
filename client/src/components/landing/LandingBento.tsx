@@ -1,108 +1,140 @@
-import { useRef, useState } from 'react'
-import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion } from 'framer-motion'
-import { CheckCircle2, AlertCircle, Copy, Check, Terminal } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  motion,
+  AnimatePresence,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+  useReducedMotion,
+} from 'framer-motion'
+import { CheckCircle2, AlertCircle, Copy, Check, Terminal, ShieldCheck, ArrowRight } from 'lucide-react'
 import Needle from '@/components/mascot/Needle'
 import { cn } from '@/lib/cn'
 
 const SPRING = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 }
+const TILT_SPRING = { stiffness: 260, damping: 24, mass: 0.5 }
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
 const JUDGE_STATES = [
   {
     id: 'match',
-    label: 'Match',
+    label: 'Exact match',
     ok: true,
-    code: 'match',
-    message: '3 rows, 2 columns match exactly.',
+    code: 'PASS',
+    summary: '3 of 3 rows match expected values and order.',
     rows: [
-      { col1: 'Engineering', col2: '142500.00', diff: false },
-      { col1: 'Product', col2: '118000.00', diff: false },
-      { col1: 'Design', col2: '94000.00', diff: false },
+      { col1: 'Engineering', col2: '142,500.00', diff: false, note: 'OK' },
+      { col1: 'Product', col2: '118,000.00', diff: false, note: 'OK' },
+      { col1: 'Design', col2: '94,000.00', diff: false, note: 'OK' },
     ],
   },
   {
     id: 'row_count_mismatch',
-    label: 'Row count',
+    label: 'Extra row',
     ok: false,
-    code: 'row_count_mismatch',
-    message: 'Expected 3 rows, got 4.',
+    code: 'ROW COUNT',
+    summary: 'Expected 3 rows, received 4. Check your WHERE or HAVING filter.',
     rows: [
-      { col1: 'Engineering', col2: '142500.00', diff: false },
-      { col1: 'Product', col2: '118000.00', diff: false },
-      { col1: 'Design', col2: '94000.00', diff: false },
-      { col1: 'Interns', col2: '42000.00', diff: true },
+      { col1: 'Engineering', col2: '142,500.00', diff: false, note: 'OK' },
+      { col1: 'Product', col2: '118,000.00', diff: false, note: 'OK' },
+      { col1: 'Design', col2: '94,000.00', diff: false, note: 'OK' },
+      { col1: 'Interns', col2: '42,000.00', diff: true, note: 'Unexpected' },
     ],
   },
   {
     id: 'order_mismatch',
-    label: 'Sort order',
+    label: 'Wrong order',
     ok: false,
-    code: 'order_mismatch',
-    message: 'Values match, row order differs.',
+    code: 'ORDER',
+    summary: 'All values are right, but sorting does not match the prompt.',
     rows: [
-      { col1: 'Design', col2: '94000.00', diff: true },
-      { col1: 'Engineering', col2: '142500.00', diff: true },
-      { col1: 'Product', col2: '118000.00', diff: false },
+      { col1: 'Design', col2: '94,000.00', diff: true, note: 'Row 1 ≠ 3' },
+      { col1: 'Engineering', col2: '142,500.00', diff: true, note: 'Row 2 ≠ 1' },
+      { col1: 'Product', col2: '118,000.00', diff: false, note: 'OK' },
     ],
   },
   {
     id: 'column_count_mismatch',
-    label: 'Columns',
+    label: 'Extra column',
     ok: false,
-    code: 'column_count_mismatch',
-    message: 'Expected 2 columns, got 3.',
+    code: 'COLUMNS',
+    summary: 'Expected 2 columns (department, avg_salary), got 3.',
     rows: [
-      { col1: 'Engineering', col2: '142500.00 · extra id', diff: true },
-      { col1: 'Product', col2: '118000.00 · extra id', diff: true },
+      { col1: 'Engineering', col2: '142,500.00', diff: true, note: '+ id' },
+      { col1: 'Product', col2: '118,000.00', diff: true, note: '+ id' },
+      { col1: 'Design', col2: '94,000.00', diff: true, note: '+ id' },
     ],
   },
 ]
 
 const AGENT_STEPS = [
-  { node: 'judge', action: 'Compare output against reference', out: 'verdict: wrong_filter' },
-  { node: 'classify_error', action: 'Identify mistake class', out: 'aggregate_in_where' },
-  { node: 'pick_level', action: 'Select hint depth', out: 'level: 1 of 3' },
-  { node: 'generate_hint', action: 'Draft focused nudge', out: 'no reference SQL' },
-  { node: 'leak_guard', action: 'Block answer leaks', out: 'passed' },
+  { node: 'Judge', detail: 'Checks your output rows against the expected result', status: 'wrong filter' },
+  { node: 'Classify', detail: 'Spots why it failed without guessing randomly', status: 'aggregate in WHERE' },
+  { node: 'Level', detail: 'Picks the lightest hint that unblocks your next try', status: 'level 1 of 3' },
+  { node: 'Draft', detail: 'Writes a concise nudge focused on one SQL concept', status: 'no answer SQL' },
+  { node: 'Leak guard', detail: 'Verifies the hint never exposes the solution query', status: 'verified safe' },
 ]
 
 const HINT_LEVELS = [
-  { level: '1', text: 'Check which clause filters groups after GROUP BY finishes.' },
-  { level: '2', text: 'WHERE filters rows before grouping. HAVING filters groups after.' },
-  { level: '3', text: 'Put GROUP BY department first, then HAVING AVG(salary) > 65000.' },
+  { level: '1', label: 'Nudge', text: 'Check which clause filters groups after GROUP BY finishes.' },
+  { level: '2', label: 'Concept', text: 'WHERE filters individual rows before grouping. HAVING filters groups after.' },
+  { level: '3', label: 'Structure', text: 'Group by department first, then apply HAVING AVG(salary) > 65000.' },
 ]
 
 const PLAN_MODES = [
   {
     id: 'seq',
-    label: 'Seq Scan',
+    label: 'Table scan',
     totalCost: '42.50',
     startupCost: '0.00',
-    planRows: '1240',
+    planRows: '1,240',
     planWidth: '64 B',
-    ratio: 0.85,
+    ratio: 0.88,
     nodeTypes: ['Seq Scan', 'HashAggregate'],
     tone: 'warning' as const,
+    note: 'Reads every row on disk before filtering.',
   },
   {
     id: 'index',
-    label: 'Index Scan',
+    label: 'Index scan',
     totalCost: '8.40',
     startupCost: '0.28',
     planRows: '120',
     planWidth: '64 B',
-    ratio: 0.2,
+    ratio: 0.18,
     nodeTypes: ['Index Scan', 'Sort'],
     tone: 'online' as const,
+    note: '5.1× lower planner cost using the indexed key.',
   },
 ]
 
 const MCP_TOOLS = [
-  { name: 'list_challenges', role: 'List & filter 39 problems' },
-  { name: 'get_schema', role: 'Tables, types & sample rows' },
-  { name: 'run_sandbox_query', role: 'Run SQL in PostgreSQL 16' },
-  { name: 'evaluate_submission', role: 'Judge vs hidden reference' },
-  { name: 'request_guidance', role: 'Leak-guarded hints (1–3)' },
+  {
+    name: 'list_challenges',
+    role: 'Filter 39 problems',
+    sample: '{ "difficulty": "medium", "topic": "JOIN" } → 12 challenges',
+  },
+  {
+    name: 'get_schema',
+    role: 'Tables & sample rows',
+    sample: '{ "table": "employees" } → id, name, department, salary',
+  },
+  {
+    name: 'run_sandbox_query',
+    role: 'Execute SQL safely',
+    sample: '{ "sql": "SELECT COUNT(*) FROM employees;" } → 3 rows (4 ms)',
+  },
+  {
+    name: 'evaluate_submission',
+    role: 'Check your answer',
+    sample: '{ "challengeId": 6 } → { "verdict": "match" }',
+  },
+  {
+    name: 'request_guidance',
+    role: 'Leak-free hints (1–3)',
+    sample: '{ "level": 1 } → "Filter groups with HAVING, not WHERE."',
+  },
 ]
 
 const MCP_CONFIG = `{
@@ -114,7 +146,7 @@ const MCP_CONFIG = `{
   }
 }`
 
-function SpotlightCard({
+function InstrumentCard({
   children,
   className,
 }: {
@@ -122,40 +154,103 @@ function SpotlightCard({
   className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
   const [spot, setSpot] = useState({ x: 0, y: 0, on: false })
 
+  const rawRotateX = useMotionValue(0)
+  const rawRotateY = useMotionValue(0)
+  const rotateX = useSpring(rawRotateX, TILT_SPRING)
+  const rotateY = useSpring(rawRotateY, TILT_SPRING)
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = ref.current?.getBoundingClientRect()
+    if (!rect) return
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    setSpot({ x, y, on: true })
+
+    if (!reduced) {
+      const px = (x / rect.width - 0.5) * 2
+      const py = (y / rect.height - 0.5) * 2
+      rawRotateX.set(-py * 2.2)
+      rawRotateY.set(px * 2.2)
+    }
+  }
+
+  const handleLeave = () => {
+    setSpot((s) => ({ ...s, on: false }))
+    rawRotateX.set(0)
+    rawRotateY.set(0)
+  }
+
   return (
-    <div
+    <motion.div
       ref={ref}
-      onMouseMove={(e) => {
-        const rect = ref.current?.getBoundingClientRect()
-        if (!rect) return
-        setSpot({ x: e.clientX - rect.left, y: e.clientY - rect.top, on: true })
-      }}
-      onMouseLeave={() => setSpot((s) => ({ ...s, on: false }))}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      style={
+        reduced
+          ? undefined
+          : {
+              rotateX,
+              rotateY,
+              transformPerspective: 1000,
+              transformStyle: 'preserve-3d',
+            }
+      }
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-border bg-card p-7 transition-colors duration-150 hover:border-border-strong',
+        'group relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-[border-color,box-shadow] duration-200 hover:border-border-strong hover:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]',
         className
       )}
     >
+      {/* Specular top-edge hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-brand-border to-transparent opacity-30 transition-opacity duration-300 group-hover:opacity-100"
+      />
+      {/* Hover highlight sweep (GPU-composited transform/opacity) */}
+      {!reduced && (
+        <motion.div
+          aria-hidden="true"
+          initial={{ x: '-120%', opacity: 0 }}
+          animate={
+            spot.on
+              ? { x: '320%', opacity: [0, 0.7, 0] }
+              : { x: '-120%', opacity: 0 }
+          }
+          transition={
+            spot.on
+              ? { duration: 0.72, ease: EASE_OUT }
+              : { duration: 0 }
+          }
+          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent, var(--brand-light), transparent)',
+          }}
+        />
+      )}
+      {/* Pointer-tracking ambient light */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-200"
         style={{
           opacity: spot.on ? 1 : 0,
-          background: `radial-gradient(320px circle at ${spot.x}px ${spot.y}px, var(--brand-light), transparent 72%)`,
+          background: `radial-gradient(380px circle at ${spot.x}px ${spot.y}px, var(--brand-light), transparent 70%)`,
         }}
       />
       <div className="relative z-10 h-full">{children}</div>
-    </div>
+    </motion.div>
   )
 }
 
 export default function LandingBento() {
   const [judgeIdx, setJudgeIdx] = useState(1)
-  const [stepIdx, setStepIdx] = useState(4)
+  const [stepIdx, setStepIdx] = useState(0)
+  const [pauseTrace, setPauseTrace] = useState(false)
   const [hintIdx, setHintIdx] = useState(0)
   const [planIdx, setPlanIdx] = useState(1)
+  const [mcpIdx, setMcpIdx] = useState(0)
   const [copiedMcp, setCopiedMcp] = useState(false)
 
   const sectionRef = useRef<HTMLElement>(null)
@@ -166,11 +261,20 @@ export default function LandingBento() {
     offset: ['start end', 'end start'],
   })
 
-  const leftColY = useTransform(scrollYProgress, [0, 1], [12, -12])
-  const rightColY = useTransform(scrollYProgress, [0, 1], [-10, 16])
+  const leftColY = useTransform(scrollYProgress, [0, 1], [14, -14])
+  const rightColY = useTransform(scrollYProgress, [0, 1], [-12, 18])
+
+  useEffect(() => {
+    if (reduced || pauseTrace) return undefined
+    const id = window.setInterval(() => {
+      setStepIdx((prev) => (prev + 1) % AGENT_STEPS.length)
+    }, 2200)
+    return () => window.clearInterval(id)
+  }, [reduced, pauseTrace])
 
   const currentJudge = JUDGE_STATES[judgeIdx]
   const currentPlan = PLAN_MODES[planIdx]
+  const currentMcp = MCP_TOOLS[mcpIdx]
 
   const handleCopyMcp = () => {
     navigator.clipboard?.writeText(MCP_CONFIG).catch(() => {})
@@ -180,42 +284,36 @@ export default function LandingBento() {
 
   return (
     <section
+      id="story-bento"
       ref={sectionRef}
-      className="border-b border-border bg-canvas px-5 py-24 sm:py-28"
+      className="border-b border-border bg-canvas px-5 py-24 sm:py-32"
     >
       <div className="mx-auto max-w-[1160px]">
-        <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] leading-[1.08] font-normal tracking-[-0.02em] text-text-primary">
-              Inside every run
-            </h2>
-            <p className="mt-2.5 max-w-[56ch] text-[16px] leading-[1.6] text-text-secondary">
-              Click any state below to inspect what the judge, planner, hint graph, and MCP server actually do.
-            </p>
-          </div>
+        <div className="mb-12 max-w-[60ch]">
+          <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] leading-[1.08] font-normal tracking-[-0.02em] text-text-primary">
+            Inside every query run
+          </h2>
+          <p className="mt-3 text-[16px] leading-[1.6] text-text-secondary">
+            Interact with each card to see how SQL Compass grades your output, reads the query plan, generates safe hints, and connects to your editor.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left column: Judge + Hint Agent */}
+          {/* Left column */}
           <motion.div
             style={{ y: reduced ? 0 : leftColY }}
             className="flex flex-col gap-6 lg:col-span-7"
           >
-            {/* A: Judge diff */}
-            <SpotlightCard>
+            {/* Card 1: Verdict judge */}
+            <InstrumentCard>
               <div className="flex h-full flex-col justify-between gap-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-[11px] font-medium tracking-[0.06em] text-text-muted uppercase">
-                      Verification
-                    </p>
-                    <h3 className="mt-1 font-display text-[17px] font-semibold tracking-[-0.01em] text-text-primary">
-                      Deterministic verdict judge
-                    </h3>
-                  </div>
-                  <span className="rounded-md border border-border bg-subtle/60 px-2 py-0.5 font-mono text-xs text-text-muted">
-                    judgeService.ts
-                  </span>
+                <div>
+                  <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-text-primary">
+                    Row-by-row verdict judge
+                  </h3>
+                  <p className="mt-1.5 text-[14px] leading-[1.55] text-text-secondary">
+                    Spots wrong counts, swapped row order, or extra columns without ever revealing the answer query.
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap gap-1 border-b border-border pb-2.5">
@@ -225,7 +323,7 @@ export default function LandingBento() {
                       type="button"
                       onClick={() => setJudgeIdx(i)}
                       className={cn(
-                        'relative cursor-pointer rounded-md px-2.5 py-1.5 font-mono text-xs font-medium transition-[color,transform] active:scale-[0.96]',
+                        'relative cursor-pointer rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-[color,transform] active:scale-[0.96]',
                         judgeIdx === i
                           ? st.ok
                             ? 'text-online'
@@ -251,158 +349,271 @@ export default function LandingBento() {
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentJudge.id}
-                    initial={{ opacity: 0, transform: 'translateY(4px)' }}
-                    animate={{ opacity: 1, transform: 'translateY(0px)' }}
-                    exit={{ opacity: 0, transform: 'translateY(-4px)' }}
-                    transition={{ duration: 0.16, ease: EASE_OUT }}
+                    initial={reduced ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? undefined : { opacity: 0, y: -5 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
                     className="space-y-3"
                   >
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                      {currentJudge.ok ? (
-                        <CheckCircle2 size={15} className="shrink-0 text-online" />
-                      ) : (
-                        <AlertCircle size={15} className="shrink-0 text-danger" />
-                      )}
+                    <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
                       <span
                         className={cn(
-                          'font-semibold',
-                          currentJudge.ok ? 'text-online' : 'text-danger'
+                          'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11.5px] font-semibold',
+                          currentJudge.ok
+                            ? 'border-online/35 bg-online-bg text-online'
+                            : 'border-danger/35 bg-danger-bg text-danger'
                         )}
                       >
+                        {currentJudge.ok ? (
+                          <CheckCircle2 size={12} />
+                        ) : (
+                          <AlertCircle size={12} />
+                        )}
                         {currentJudge.code}
                       </span>
-                      <span className="text-text-secondary">{currentJudge.message}</span>
+                      <span className="text-text-secondary">{currentJudge.summary}</span>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-border bg-input font-mono text-xs">
-                      <div className="grid grid-cols-2 border-b border-border bg-subtle px-4 py-2 text-text-muted">
+                    <div className="overflow-hidden rounded-xl border border-border bg-input font-mono text-[12.5px]">
+                      <div className="grid grid-cols-[1.2fr_1fr_92px] border-b border-border bg-subtle/80 px-4 py-2 text-text-muted">
                         <span>department</span>
                         <span className="text-right">avg_salary</span>
+                        <span className="text-right">status</span>
                       </div>
-                      {currentJudge.rows.map((r) => (
-                        <div
+                      {currentJudge.rows.map((r, rowIdx) => (
+                        <motion.div
                           key={r.col1}
+                          initial={reduced ? false : { opacity: 0, x: -6 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{
+                            duration: 0.18,
+                            delay: reduced ? 0 : rowIdx * 0.04,
+                            ease: EASE_OUT,
+                          }}
                           className={cn(
-                            'grid grid-cols-2 border-b border-border-subtle px-4 py-2 last:border-b-0 tabular-nums',
+                            'grid grid-cols-[1.2fr_1fr_92px] items-center border-b border-border-subtle px-4 py-2.5 last:border-b-0 tabular-nums',
                             r.diff ? 'bg-danger-bg text-danger' : 'text-text-primary'
                           )}
                         >
-                          <span>{r.col1}</span>
+                          <span className="truncate">{r.col1}</span>
                           <span className="text-right">{r.col2}</span>
-                        </div>
+                          <span
+                            className={cn(
+                              'text-right text-[11.5px] font-medium',
+                              r.diff ? 'text-danger' : 'text-online'
+                            )}
+                          >
+                            {r.note}
+                          </span>
+                        </motion.div>
                       ))}
                     </div>
                   </motion.div>
                 </AnimatePresence>
               </div>
-            </SpotlightCard>
+            </InstrumentCard>
 
-            {/* C: Hint agent process trace */}
-            <SpotlightCard>
-              <div className="flex h-full flex-col justify-between gap-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
+            {/* Card 2: Hint agent trace */}
+            <InstrumentCard>
+              <div
+                className="flex h-full flex-col justify-between gap-5"
+                onMouseEnter={() => setPauseTrace(true)}
+                onMouseLeave={() => setPauseTrace(false)}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-mono text-[11px] font-medium tracking-[0.06em] text-text-muted uppercase">
-                      Guidance pipeline
-                    </p>
-                    <h3 className="mt-1 font-display text-[17px] font-semibold tracking-[-0.01em] text-text-primary">
-                      Hint agent trace
+                    <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-text-primary">
+                      Leak-guarded hint pipeline
                     </h3>
+                    <p className="mt-1.5 text-[14px] leading-[1.55] text-text-secondary">
+                      Every hint passes five automated steps so you get unstuck without losing the learning moment.
+                    </p>
                   </div>
-                  <span className="rounded-md border border-border bg-subtle/60 px-2 py-0.5 font-mono text-xs text-text-muted">
-                    hintGraph.ts
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-subtle/70 px-2.5 py-1 font-mono text-[11.5px] text-text-secondary">
+                    <ShieldCheck size={12} className="text-online" />
+                    Auto-stepping
                   </span>
                 </div>
 
-                <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-input">
-                  {AGENT_STEPS.map((s, i) => {
-                    const active = i === stepIdx
-                    return (
-                      <button
-                        key={s.node}
-                        type="button"
-                        onClick={() => setStepIdx(i)}
-                        className={cn(
-                          'flex w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-left font-mono text-xs transition-[background-color,color,transform] active:scale-[0.99]',
-                          active
-                            ? 'bg-brand-muted text-text-primary'
-                            : 'text-text-secondary hover:bg-subtle/60 hover:text-text-primary'
-                        )}
-                      >
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                {/* Vertical pipeline with animated copper progress pulse rail */}
+                <div className="relative overflow-hidden rounded-xl border border-border bg-input">
+                  {/* Continuous left-edge copper progress track */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 z-10 w-[3px] bg-border-subtle"
+                  >
+                    <motion.div
+                      initial={false}
+                      animate={{ scaleY: (stepIdx + 1) / AGENT_STEPS.length }}
+                      transition={reduced ? { duration: 0 } : SPRING}
+                      className="h-full w-full origin-top bg-brand/35"
+                    />
+                    {!reduced && !pauseTrace && (
+                      <motion.div
+                        key="rail-pulse"
+                        initial={{ y: '-25%', opacity: 0 }}
+                        animate={{ y: '420%', opacity: [0, 0.9, 0] }}
+                        transition={{
+                          duration: 2.2,
+                          repeat: Infinity,
+                          ease: 'linear',
+                        }}
+                        className="absolute inset-x-0 top-0 h-1/4 rounded-full bg-gradient-to-b from-transparent via-brand to-transparent"
+                      />
+                    )}
+                  </div>
+                  <div className="divide-y divide-border-subtle">
+                    {AGENT_STEPS.map((s, i) => {
+                      const active = i === stepIdx
+                      const passed = i < stepIdx
+                      return (
+                        <button
+                          key={s.node}
+                          type="button"
+                          onClick={() => {
+                            setPauseTrace(true)
+                            setStepIdx(i)
+                          }}
+                          className={cn(
+                            'relative flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors',
+                            active
+                              ? 'bg-brand-muted/70'
+                              : 'hover:bg-subtle/50'
+                          )}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="agent-active-rail"
+                              transition={reduced ? { duration: 0 } : SPRING}
+                              className="absolute inset-y-0 left-0 z-20 w-[3px] bg-brand"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                              {active && !reduced && !pauseTrace && (
+                                <motion.span
+                                  aria-hidden="true"
+                                  initial={{ scale: 1, opacity: 0.55 }}
+                                  animate={{ scale: 1.75, opacity: 0 }}
+                                  transition={{
+                                    duration: 1.6,
+                                    repeat: Infinity,
+                                    ease: EASE_OUT,
+                                  }}
+                                  className="absolute inset-0 rounded-full border border-brand"
+                                />
+                              )}
+                              <motion.span
+                                initial={false}
+                                animate={reduced ? undefined : { scale: active ? 1.08 : 1 }}
+                                transition={SPRING}
+                                className={cn(
+                                  'relative inline-flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[11px] font-semibold transition-colors',
+                                  active
+                                    ? 'border-brand bg-brand text-cta-fg'
+                                    : passed
+                                      ? 'border-online/45 bg-online-bg text-online'
+                                      : 'border-border-strong bg-card text-text-muted'
+                                )}
+                              >
+                                {i + 1}
+                              </motion.span>
+                            </span>
+                            <div className="min-w-0">
+                              <span
+                                className={cn(
+                                  'block text-[13px] font-semibold',
+                                  active ? 'text-text-primary' : 'text-text-secondary'
+                                )}
+                              >
+                                {s.node}
+                              </span>
+                              <span className="block truncate text-[12px] text-text-muted">
+                                {s.detail}
+                              </span>
+                            </div>
+                          </div>
                           <span
                             className={cn(
-                              'w-4 shrink-0 tabular-nums',
-                              active ? 'font-semibold text-brand' : 'text-text-muted'
+                              'shrink-0 font-mono text-[11.5px]',
+                              active ? 'text-brand' : 'text-text-muted'
                             )}
                           >
-                            {i + 1}
+                            {s.status}
                           </span>
-                          <span className={cn('font-semibold', active && 'text-brand')}>
-                            {s.node}
-                          </span>
-                          <span className="text-text-muted">{s.action}</span>
-                        </div>
-                        <span className="shrink-0 text-text-secondary">{s.out}</span>
-                      </button>
-                    )
-                  })}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-subtle/60 px-4 py-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
+                {/* Interactive hint level drawer */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-subtle/60 px-4 py-3.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Needle
                       state={hintIdx === 2 ? 'correct' : 'idle'}
-                      size={18}
+                      size={20}
                       className="shrink-0"
                     />
-                    <span className="font-mono text-xs leading-[1.5] text-text-primary">
-                      {HINT_LEVELS[hintIdx].text}
-                    </span>
+                    <AnimatePresence mode="wait">
+                      <motion.span
+                        key={hintIdx}
+                        initial={reduced ? false : { opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduced ? undefined : { opacity: 0, y: -4 }}
+                        transition={{ duration: 0.16, ease: EASE_OUT }}
+                        className="text-[13px] leading-[1.5] text-text-primary"
+                      >
+                        {HINT_LEVELS[hintIdx].text}
+                      </motion.span>
+                    </AnimatePresence>
                   </div>
-                  <div className="flex shrink-0 gap-1.5">
+                  <div className="flex shrink-0 gap-1">
                     {HINT_LEVELS.map((h, i) => (
                       <button
                         key={h.level}
                         type="button"
                         onClick={() => setHintIdx(i)}
-                        aria-label={`Hint level ${h.level}`}
+                        aria-label={`Hint level ${h.level}: ${h.label}`}
                         className={cn(
-                          'h-7 w-7 cursor-pointer rounded-md border font-mono text-xs font-semibold transition-[border-color,background-color,color,transform] active:scale-[0.93]',
+                          'relative cursor-pointer rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-[color,transform] active:scale-[0.94]',
                           hintIdx === i
-                            ? 'border-brand-border bg-brand-muted text-brand'
-                            : 'border-border bg-card text-text-secondary hover:border-border-strong hover:text-text-primary'
+                            ? 'text-brand'
+                            : 'text-text-secondary hover:bg-card hover:text-text-primary'
                         )}
                       >
-                        {h.level}
+                        {hintIdx === i && (
+                          <motion.span
+                            layoutId="hint-level-pill"
+                            transition={SPRING}
+                            className="absolute inset-0 rounded-md border border-brand-border bg-brand-muted"
+                          />
+                        )}
+                        <span className="relative z-10 font-mono">L{h.level}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
-            </SpotlightCard>
+            </InstrumentCard>
           </motion.div>
 
-          {/* Right column: EXPLAIN Plan + MCP Server */}
+          {/* Right column */}
           <motion.div
             style={{ y: reduced ? 0 : rightColY }}
             className="flex flex-col gap-6 lg:col-span-5"
           >
-            {/* B: EXPLAIN plan cost */}
-            <SpotlightCard>
+            {/* Card 3: EXPLAIN plan */}
+            <InstrumentCard>
               <div className="flex h-full flex-col justify-between gap-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-[11px] font-medium tracking-[0.06em] text-text-muted uppercase">
-                      Planner telemetry
-                    </p>
-                    <h3 className="mt-1 font-display text-[17px] font-semibold tracking-[-0.01em] text-text-primary">
-                      EXPLAIN plan metrics
-                    </h3>
-                  </div>
-                  <span className="rounded-md border border-border bg-subtle/60 px-2 py-0.5 font-mono text-xs text-text-muted">
-                    executionService.ts
-                  </span>
+                <div>
+                  <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-text-primary">
+                    EXPLAIN plan cost
+                  </h3>
+                  <p className="mt-1.5 text-[14px] leading-[1.55] text-text-secondary">
+                    See how PostgreSQL executes your query and compare a full scan against an index lookup.
+                  </p>
                 </div>
 
                 <div className="flex gap-1 border-b border-border pb-2.5">
@@ -412,7 +623,7 @@ export default function LandingBento() {
                       type="button"
                       onClick={() => setPlanIdx(i)}
                       className={cn(
-                        'relative cursor-pointer rounded-md px-2.5 py-1.5 font-mono text-xs font-medium transition-[color,transform] active:scale-[0.96]',
+                        'relative cursor-pointer rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-[color,transform] active:scale-[0.96]',
                         planIdx === i
                           ? 'text-text-primary'
                           : 'text-text-secondary hover:bg-subtle/60 hover:text-text-primary'
@@ -431,75 +642,92 @@ export default function LandingBento() {
                 </div>
 
                 <div className="space-y-4">
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between font-mono text-xs">
-                      <span className="text-text-secondary">totalCost</span>
-                      <span
-                        className={cn(
-                          'font-semibold tabular-nums',
-                          currentPlan.tone === 'online' ? 'text-online' : 'text-warning'
-                        )}
-                      >
-                        {currentPlan.totalCost}
-                      </span>
+                  <div className="rounded-xl border border-border bg-input p-4">
+                    <div className="mb-2 flex items-baseline justify-between">
+                      <span className="text-[12.5px] text-text-secondary">Estimated cost</span>
+                      <AnimatePresence mode="wait">
+                        <motion.span
+                          key={currentPlan.id}
+                          initial={reduced ? false : { opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={reduced ? undefined : { opacity: 0, y: 4 }}
+                          transition={{ duration: 0.16, ease: EASE_OUT }}
+                          className={cn(
+                            'font-mono text-[20px] font-semibold tabular-nums',
+                            currentPlan.tone === 'online' ? 'text-online' : 'text-warning'
+                          )}
+                        >
+                          {currentPlan.totalCost}
+                        </motion.span>
+                      </AnimatePresence>
                     </div>
-                    <div className="h-2.5 overflow-hidden rounded-sm bg-subtle">
+                    <div className="h-2.5 overflow-hidden rounded-full bg-subtle">
                       <motion.div
                         animate={{ scaleX: currentPlan.ratio }}
-                        transition={{ duration: 0.26, ease: EASE_OUT }}
+                        transition={{ duration: 0.34, ease: EASE_OUT }}
                         className={cn(
-                          'h-full w-full origin-left',
+                          'h-full w-full origin-left rounded-full',
                           currentPlan.tone === 'online' ? 'bg-online' : 'bg-warning'
                         )}
                       />
                     </div>
+                    <p className="mt-2.5 text-[12.5px] text-text-muted">{currentPlan.note}</p>
                   </div>
 
-                  <div className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-input font-mono text-xs">
+                  <div className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-input font-mono text-[12.5px]">
                     <div className="p-3">
-                      <div className="text-text-muted">startup</div>
+                      <div className="text-[11px] text-text-muted">startup</div>
                       <div className="mt-1 font-semibold text-text-primary tabular-nums">
                         {currentPlan.startupCost}
                       </div>
                     </div>
                     <div className="p-3">
-                      <div className="text-text-muted">rows</div>
+                      <div className="text-[11px] text-text-muted">rows</div>
                       <div className="mt-1 font-semibold text-text-primary tabular-nums">
                         {currentPlan.planRows}
                       </div>
                     </div>
                     <div className="p-3">
-                      <div className="text-text-muted">width</div>
+                      <div className="text-[11px] text-text-muted">width</div>
                       <div className="mt-1 font-semibold text-text-primary tabular-nums">
                         {currentPlan.planWidth}
                       </div>
                     </div>
                   </div>
 
-                  <div className="font-mono text-xs text-text-secondary">
-                    Nodes: {currentPlan.nodeTypes.join(' → ')}
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[12px]">
+                    {currentPlan.nodeTypes.map((node, i) => (
+                      <span key={node} className="inline-flex items-center gap-2">
+                        <span className="rounded-md border border-border bg-subtle/70 px-2.5 py-1 text-text-primary">
+                          {node}
+                        </span>
+                        {i < currentPlan.nodeTypes.length - 1 && (
+                          <ArrowRight size={12} className="text-text-muted" />
+                        )}
+                      </span>
+                    ))}
                   </div>
                 </div>
               </div>
-            </SpotlightCard>
+            </InstrumentCard>
 
-            {/* D: MCP server */}
-            <SpotlightCard>
+            {/* Card 4: MCP server */}
+            <InstrumentCard>
               <div id="mcp" className="flex h-full flex-col justify-between gap-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-mono text-[11px] font-medium tracking-[0.06em] text-text-muted uppercase">
-                      Tool protocol
-                    </p>
-                    <h3 className="mt-1 flex items-center gap-2 font-display text-[17px] font-semibold tracking-[-0.01em] text-text-primary">
-                      <Terminal size={15} className="shrink-0 text-brand" />
-                      <span>MCP server</span>
+                    <h3 className="flex items-center gap-2 text-[18px] font-semibold tracking-[-0.015em] text-text-primary">
+                      <Terminal size={16} className="shrink-0 text-brand" />
+                      <span>Use inside your editor</span>
                     </h3>
+                    <p className="mt-1.5 text-[14px] leading-[1.55] text-text-secondary">
+                      Connect Claude Code or Cursor over MCP. Click any tool below to preview a real call.
+                    </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleCopyMcp}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-3 py-1.5 font-mono text-xs text-text-secondary transition-[border-color,color,background-color,transform] hover:border-brand-border hover:text-text-primary active:scale-[0.95]"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-3 py-1.5 font-mono text-[12px] text-text-secondary transition-[border-color,color,background-color,transform] hover:border-brand-border hover:text-text-primary active:scale-[0.95]"
                   >
                     {copiedMcp ? (
                       <>
@@ -516,22 +744,46 @@ export default function LandingBento() {
                 </div>
 
                 <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-input">
-                  {MCP_TOOLS.map((tool) => (
-                    <div
-                      key={tool.name}
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3.5 py-2 font-mono text-xs"
-                    >
-                      <span className="shrink-0 font-medium text-brand">{tool.name}</span>
-                      <span className="text-right text-text-muted">{tool.role}</span>
-                    </div>
-                  ))}
+                  {MCP_TOOLS.map((tool, i) => {
+                    const active = mcpIdx === i
+                    return (
+                      <button
+                        key={tool.name}
+                        type="button"
+                        onClick={() => setMcpIdx(i)}
+                        className={cn(
+                          'flex w-full cursor-pointer items-baseline justify-between gap-3 px-3.5 py-2.5 text-left font-mono text-[12px] transition-colors',
+                          active ? 'bg-brand-muted/70' : 'hover:bg-subtle/60'
+                        )}
+                      >
+                        <span className={cn('shrink-0 font-medium', active ? 'text-brand' : 'text-text-primary')}>
+                          {tool.name}
+                        </span>
+                        <span className="truncate text-right text-text-muted">{tool.role}</span>
+                      </button>
+                    )
+                  })}
                 </div>
 
-                <pre className="overflow-x-auto rounded-xl border border-border bg-input p-3.5 font-mono text-xs leading-relaxed text-text-primary">
-                  {MCP_CONFIG}
-                </pre>
+                <div className="overflow-hidden rounded-xl border border-border bg-input">
+                  <div className="border-b border-border bg-subtle/60 px-3.5 py-1.5 font-mono text-[11px] text-text-muted">
+                    sample call
+                  </div>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={currentMcp.name}
+                      initial={reduced ? false : { opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduced ? undefined : { opacity: 0, y: -3 }}
+                      transition={{ duration: 0.14, ease: EASE_OUT }}
+                      className="px-3.5 py-2.5 font-mono text-[11.5px] leading-relaxed text-text-primary"
+                    >
+                      {currentMcp.sample}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
               </div>
-            </SpotlightCard>
+            </InstrumentCard>
           </motion.div>
         </div>
       </div>
