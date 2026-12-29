@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { HelpCircle, X, ChevronRight } from 'lucide-react'
+import { HelpCircle, X, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import LatticeLoader from '@/components/ui/LatticeLoader'
 import type { HintData } from '@/types/query.types'
+import { DURATION, EASE_OUT } from '@/lib/motion'
 
 interface HintPanelProps {
   hintData?: HintData | null
@@ -13,39 +15,15 @@ interface HintPanelProps {
 
 function LevelBadge({ level }: { level: 1 | 2 | 3 }) {
   const cfg = {
-    1: {
-      label: 'Level 1 · Strategic Nudge',
-      color: 'var(--status-online)',
-      bg: 'var(--status-online-bg)',
-      border: 'rgba(16, 185, 129, 0.25)',
-    },
-    2: {
-      label: 'Level 2 · Concept Focus',
-      color: 'var(--status-warning)',
-      bg: 'var(--status-warning-bg)',
-      border: 'rgba(245, 158, 11, 0.25)',
-    },
-    3: {
-      label: 'Level 3 · Query Scaffold',
-      color: 'var(--brand-primary)',
-      bg: 'var(--brand-muted)',
-      border: 'var(--brand-border)',
-    },
+    1: { label: '1 of 3', color: 'var(--status-online)', bg: 'var(--status-online-bg)' },
+    2: { label: '2 of 3', color: 'var(--status-warning)', bg: 'var(--status-warning-bg)' },
+    3: { label: '3 of 3', color: 'var(--brand-primary)', bg: 'var(--brand-muted)' },
   }[level]
 
   return (
     <span
-      style={{
-        fontFamily: 'var(--font-mono)',
-        fontSize: 11,
-        fontWeight: 600,
-        color: cfg.color,
-        background: cfg.bg,
-        border: `1px solid ${cfg.border}`,
-        padding: '2px 8px',
-        borderRadius: 4,
-        letterSpacing: '0.02em',
-      }}
+      className="rounded px-2 py-0.5 font-mono text-xs font-medium"
+      style={{ color: cfg.color, background: cfg.bg }}
     >
       {cfg.label}
     </span>
@@ -53,109 +31,65 @@ function LevelBadge({ level }: { level: 1 | 2 | 3 }) {
 }
 
 export default function HintPanel({ hintData, hint, isLoading, onRequest, onClear }: HintPanelProps) {
+  const [collapsed, setCollapsed] = useState(false)
   const activeLevel = (hintData?.level as 1 | 2 | 3) || 1
 
   return (
-    <div style={{
-      borderTop: '1px solid var(--border-default)',
-      background: 'var(--bg-card)',
-      padding: '12px 18px',
-      transition: 'background-color 0.2s ease, border-color 0.2s ease',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--brand-primary)' }}>
-            <HelpCircle size={15} />
-            <span style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 13,
-              fontWeight: 600,
-              color: 'var(--text-primary)',
-              letterSpacing: '-0.01em',
-            }}>
-              Hints
-            </span>
-          </div>
+    <div className="border-t border-border bg-card px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-expanded={!collapsed}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded text-[13px] font-semibold text-text-primary transition-[color] duration-[120ms] hover:text-brand"
+          >
+            {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            <HelpCircle size={14} className="text-brand" />
+            <span>Hints</span>
+          </button>
 
           {hint && !isLoading && <LevelBadge level={activeLevel} />}
 
           {hintData?.fromCache && (
-            <span style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 12,
-              fontWeight: 500,
-              color: 'var(--brand-primary)',
-              background: 'var(--brand-muted)',
-              padding: '2px 6px',
-              borderRadius: 4,
-            }}>
-              Instant Cache
+            <span className="rounded bg-brand-muted px-1.5 py-0.5 font-mono text-xs text-brand">
+              Cached
             </span>
           )}
 
           {hintData?.concept && (
-            <span style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 11,
-              color: 'var(--text-secondary)',
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border-default)',
-              padding: '2px 6px',
-              borderRadius: 4,
-            }}>
+            <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs text-text-secondary">
               {hintData.concept}
             </span>
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="flex items-center gap-2">
           {hint && !isLoading && (
             <button
+              type="button"
               onClick={onClear}
               aria-label="Dismiss hint"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-muted)',
-                padding: 4,
-                borderRadius: 4,
-                display: 'flex',
-                alignItems: 'center',
-                transition: 'color 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded text-text-muted transition-[color,background-color] duration-[120ms] hover:bg-subtle hover:text-text-primary"
             >
               <X size={14} />
             </button>
           )}
 
           <button
-            onClick={onRequest}
-            disabled={isLoading}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '5px 12px',
-              background: isLoading ? 'var(--bg-subtle)' : 'var(--brand-primary)',
-              border: '1px solid var(--brand-border)',
-              borderRadius: 6,
-              fontFamily: 'var(--font-sans)',
-              fontSize: 12,
-              fontWeight: 600,
-              color: isLoading ? 'var(--text-muted)' : '#ffffff',
-              cursor: isLoading ? 'not-allowed' : 'pointer',
-              transition: 'all 0.15s ease',
+            type="button"
+            onClick={() => {
+              setCollapsed(false)
+              onRequest()
             }}
+            disabled={isLoading}
+            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-brand bg-brand px-3 text-xs font-medium text-brand-on transition-[background-color,border-color,opacity] duration-[120ms] hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoading ? (
-              <span>Analyzing query...</span>
+              <span>Generating…</span>
             ) : (
               <>
-                <HelpCircle size={13} />
-                <span>{hint ? 'Next Hint Level' : 'Get Hint'}</span>
+                <span>{hint ? 'Next hint' : 'Show hint'}</span>
                 {hint && <ChevronRight size={13} />}
               </>
             )}
@@ -163,62 +97,46 @@ export default function HintPanel({ hintData, hint, isLoading, onRequest, onClea
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        {isLoading && (
+      <AnimatePresence initial={false}>
+        {!collapsed && (
           <motion.div
-            key="loading"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{ padding: '6px 0', color: 'var(--brand-primary)' }}
+            key="hint-body"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: DURATION.base, ease: EASE_OUT }}
+            className="overflow-hidden"
           >
-            <LatticeLoader
-              status="working"
-              label="Generating hint"
-              doneLabel="Ready in"
-              errorLabel="Failed after"
-              pattern="orbit"
-              grid={3}
-              shape="round"
-              fontSize={13}
-              showTimer
-            />
-          </motion.div>
-        )}
+            <div className="pt-2.5">
+              {isLoading && (
+                <div className="py-1 text-brand">
+                  <LatticeLoader
+                    status="working"
+                    label="Generating hint"
+                    doneLabel="Ready in"
+                    errorLabel="Failed after"
+                    pattern="orbit"
+                    grid={3}
+                    shape="round"
+                    fontSize={13}
+                    showTimer
+                  />
+                </div>
+              )}
 
-        {hint && !isLoading && (
-          <motion.div
-            key="hint"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            style={{
-              fontSize: 13,
-              color: 'var(--text-primary)',
-              lineHeight: 1.6,
-              fontFamily: 'var(--font-sans)',
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border-default)',
-              borderLeft: '3px solid var(--brand-primary)',
-              borderRadius: '0 6px 6px 0',
-              padding: '10px 14px',
-              marginTop: 4,
-            }}
-          >
-            {hint}
-          </motion.div>
-        )}
+              {hint && !isLoading && (
+                <div className="rounded-r-md border-l-2 border-brand bg-subtle px-3.5 py-2.5 text-[13px] leading-relaxed text-text-primary">
+                  {hint}
+                </div>
+              )}
 
-        {!hint && !isLoading && (
-          <p style={{
-            fontFamily: 'var(--font-sans)',
-            fontSize: 12,
-            color: 'var(--text-secondary)',
-            lineHeight: 1.5,
-          }}>
-            Need help? The AI hint assistant offers progressive guidance without giving away the direct solution.
-          </p>
+              {!hint && !isLoading && (
+                <p className="text-xs text-text-muted">
+                  Progressive hints (1 of 3 to 3 of 3) nudge you toward the concept without spoiling the query.
+                </p>
+              )}
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

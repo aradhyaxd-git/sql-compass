@@ -46,9 +46,8 @@ export const AttemptSidebar: React.FC<AttemptSidebarProps> = ({
   return (
     <div
       style={{
-        width: 350,
-        flexShrink: 0,
-        borderRight: '1px solid var(--border-default)',
+        width: '100%',
+        height: '100%',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',

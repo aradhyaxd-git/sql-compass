@@ -10,6 +10,7 @@ let capturedEditorOnRun: (() => void) | undefined
 let mockIsLoading = false
 
 vi.mock('@/hooks/useAssignments', () => ({
+  useAssignments: () => ({ data: [] }),
   useAssignment: () => ({
     isLoading: false,
     data: {
