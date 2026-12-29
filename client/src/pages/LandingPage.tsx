@@ -326,9 +326,38 @@ export default function Landing() {
       </header>
 
       <main>
-        {/* 1. CLEAN, UNCLUTTERED HERO — product front & center */}
-        <section className="px-5 pt-14 pb-16 sm:pt-20 sm:pb-20">
-          <div className="mx-auto max-w-[1160px] text-center">
+        {/* 1. HERO — Antigravity ring framed strictly behind headline, fading cleanly above the product */}
+        <section className="relative overflow-hidden px-5 pt-14 pb-16 sm:pt-20 sm:pb-20">
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[440px]"
+            aria-hidden="true"
+            style={{
+              maskImage: 'linear-gradient(to bottom, black 45%, transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(to bottom, black 45%, transparent 100%)',
+            }}
+          >
+            <Antigravity
+              lightMode={!isDark}
+              colors={
+                isDark
+                  ? ['#E07A5F', '#FFFFFF', '#737373']
+                  : ['#C2613F', '#141413', '#8C8881']
+              }
+              colorMode="flow"
+              count={720}
+              magnetRadius={15}
+              ringRadius={14}
+              particleSize={0.9}
+              ambient={0.08}
+              opacity={isDark ? 0.42 : 0.28}
+              autoAnimate={true}
+              interactive={true}
+              clickRipple={true}
+              intro={true}
+            />
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-[1160px] text-center">
             <motion.h1
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
