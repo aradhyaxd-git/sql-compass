@@ -136,7 +136,7 @@ export default function TechText({
   fontSize = 'clamp(2.4rem, 9.2vw, 7.2rem)',
   letterSpacing = -0.035,
   color = '#ECECEC',
-  accentColor = '#E07A5F',
+  accentColor = '#5B7CFA',
   align = 'center',
   reveal = 0.24,
   dashLength = 5,

@@ -28,9 +28,9 @@ export interface AgentRelayProps {
 const segments = [0.36, 0.22, 0.11, 0.04]
 
 const DEFAULT_TEAM: RelayAgent[] = [
-  { id: 'claude', name: 'Claude Code', task: 'Run & explain challenges', color: '#E07A5F' },
-  { id: 'cursor', name: 'Cursor', task: 'Inspect schemas via MCP', color: '#3FB950' },
-  { id: 'postgres', name: 'PostgreSQL 16', task: 'Isolated sandbox runs', color: '#E3B341' },
+  { id: 'claude', name: 'Claude Code', task: 'Run & explain challenges', color: '#5B7CFA' },
+  { id: 'cursor', name: 'Cursor', task: 'Inspect schemas via MCP', color: '#34D399' },
+  { id: 'postgres', name: 'PostgreSQL 16', task: 'Isolated sandbox runs', color: '#FBBF24' },
 ]
 
 function Mark({ index }: { index: number }) {

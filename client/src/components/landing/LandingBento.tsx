@@ -751,9 +751,9 @@ export default function LandingBento() {
                     duration={680}
                     sourceIcon={<Needle state="correct" size={20} />}
                     agents={[
-                      { id: 'claude', name: 'Claude Code', task: 'Hints & evaluation', color: '#E07A5F' },
-                      { id: 'cursor', name: 'Cursor', task: 'Schema inspection', color: '#3FB950' },
-                      { id: 'postgres', name: 'PostgreSQL 16', task: 'Isolated sandbox', color: '#E3B341' },
+                      { id: 'claude', name: 'Claude Code', task: 'Hints & evaluation', color: '#5B7CFA' },
+                      { id: 'cursor', name: 'Cursor', task: 'Schema inspection', color: '#34D399' },
+                      { id: 'postgres', name: 'PostgreSQL 16', task: 'Isolated sandbox', color: '#FBBF24' },
                     ]}
                   />
                 </div>

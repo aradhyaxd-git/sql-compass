@@ -67,7 +67,7 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
         <LaserFlow
           surfaceRef={xraySurfaceRef}
           beamPosition={0.82}
-          color={isDark ? '#E07A5F' : '#C2613F'}
+          color={isDark ? '#5B7CFA' : '#3B5BDB'}
           theme={isDark ? 'dark' : 'light'}
           intensity={isDark ? 0.92 : 0.7}
           beamWidth={1.1}
@@ -114,11 +114,11 @@ export default function LandingHero({ isDark, isSignedIn }: LandingHeroProps) {
             as={Link}
             to={isSignedIn ? '/dashboard' : '/auth/register'}
             theme={isDark ? 'dark' : 'light'}
-            color={isDark ? '#E07A5F' : '#C2613F'}
-            trailColor={isDark ? '#FFFFFF' : '#141413'}
-            backgroundColor={isDark ? '#141414' : '#141413'}
-            textColor={isDark ? '#FFFFFF' : '#FCFBF8'}
-            borderColor={isDark ? 'rgba(255,255,255,0.16)' : 'rgba(20,20,19,0.18)'}
+            color={isDark ? '#5B7CFA' : '#3B5BDB'}
+            trailColor={isDark ? '#F8FAFC' : '#0D1018'}
+            backgroundColor={isDark ? '#12141C' : '#0D1018'}
+            textColor={isDark ? '#F8FAFC' : '#FFFFFF'}
+            borderColor={isDark ? 'rgba(255,255,255,0.16)' : 'rgba(13,16,24,0.18)'}
             hover="lap"
             clickPulse
             glow={isDark ? 0.68 : 0.38}

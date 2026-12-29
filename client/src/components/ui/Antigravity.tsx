@@ -83,7 +83,7 @@ const PIXEL_BUDGET = 2.4e6
 const WORLD_HEIGHT = 31.5
 const PALETTE_SIZE = 256
 const RIPPLE_COUNT = 4
-const DEFAULT_COLORS = ['#E07A5F', '#FFFFFF', '#737373']
+const DEFAULT_COLORS = ['#5B7CFA', '#F8FAFC', '#666F84']
 const SHAPES: Record<Shape, number> = { capsule: 0, sphere: 1, box: 2, tetrahedron: 3 }
 const COLOR_MODES: Record<ColorMode, number> = { conic: 0, radial: 1, random: 2, flow: 3 }
 
